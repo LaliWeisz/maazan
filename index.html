@@ -529,7 +529,8 @@ function choosePendingDocument(pending) {
 }
 function renderChargeNotices() {
   const pending=allCharges().filter(charge=>!charge.item);
-  const reminders=allCharges().filter(charge=>charge.reminder && charge.month+1<=today);
+  const displayedMonths=new Set(periodMonths());
+  const reminders=allCharges().filter(charge=>charge.reminder && displayedMonths.has(charge.month+1));
   byId('chargeNotices').innerHTML=(pending.length?'<div class="row notice"><strong>חיובים לא מסווגים לבירור ('+pending.length+')</strong><button id="reviewPending">המשך סיווג</button></div>':'')+(reminders.length?'<div class="row notice"><strong>תזכורות לחיובים ('+reminders.length+')</strong><button id="showReminders">הצגת תזכורות</button></div>':'')+(credit && allCharges().length?'<div class="chargeTools"><button id="showCharges">חיובים שהועלו</button></div>':'');
   if(pending.length) byId('reviewPending').onclick=()=>choosePendingDocument(pending);
   if(reminders.length) byId('showReminders').onclick=()=>chargeList(reminders,'תזכורות לחיובים');
@@ -572,12 +573,13 @@ function reviewCharge(ids,index=0) {
     saveButton.disabled=!selectedItem;
     if(category===undefined) return;
     const names=[...new Set([...items(category),...(selectedItem?[selectedItem]:[])])];
-    byId('chargeItems').innerHTML='<label class="field">סעיף בקטגוריה '+categories[category][0]+'<select id="chargeItem"><option value="">בחירת סעיף</option>'+names.map(name=>'<option value="'+escapeText(name)+'">'+escapeText(name)+'</option>').join('')+'<option value="" data-new>סעיף חדש</option></select></label>'+addMarkup;
-    byId('chargeItem').value=selectedItem;
+    byId('chargeItems').innerHTML='<label class="field">סעיף בקטגוריה '+categories[category][0]+'<select id="chargeItem"><option value="">בחירת סעיף</option>'+names.map((name,index)=>'<option value="'+index+'">'+escapeText(name)+'</option>').join('')+'<option value="new">סעיף חדש</option></select></label>'+addMarkup;
+    byId('chargeItem').value=selectedItem?String(names.indexOf(selectedItem)):'';
     byId('chargeItem').onchange=event=>{
-      selectedItem=event.target.value;
+      const value=event.target.value;
+      selectedItem=value!=='' && value!=='new' ? names[Number(value)] : '';
       saveButton.disabled=!selectedItem;
-      const adding=event.target.selectedOptions[0]?.hasAttribute('data-new');
+      const adding=value==='new';
       byId('addItem').hidden=!adding;
       if(adding) byId('itemName').focus();
     };
@@ -623,7 +625,7 @@ function reviewCharge(ids,index=0) {
     }catch(error){if(form.isConnected) byId('error').textContent=error.message;}
     finally{pendingButton.disabled=false;saveButton.disabled=!selectedItem;}
   }
-  form.onsubmit=event=>{event.preventDefault();if(selectedItem) commit(true);};
+  bindFormAction(form,saveButton,()=>{if(selectedItem) return commit(true);});
   byId('leavePending').onclick=()=>commit(false);
 }
 function openReceipt(receipt) {
@@ -668,15 +670,26 @@ function details(i) {
   });
   modal.querySelectorAll('[data-receipt-index]').forEach(button=>button.onclick=()=>openReceipt(records[Number(button.dataset.receiptIndex)].receipt));
 }
-function addForm(i,after) {
-  byId('addItem').onsubmit=async event=>{
-    event.preventDefault();
+function bindFormAction(form,button,action) {
+  const run=event=>{event.preventDefault();if(!button.disabled && form.reportValidity()) return action();};
+  button.type='button';
+  button.onclick=run;
+  form.onsubmit=run;
+  form.addEventListener('keydown',event=>{if(event.key==='Enter' && event.target instanceof HTMLInputElement) run(event);});
+}
+function addForm(i,after,before=()=>true) {
+  const form=byId('addItem');
+  const button=form.querySelector('button');
+  bindFormAction(form,button,async()=>{
+    if(!before()) return;
     const name=byId('itemName').value.trim();
     if (!name) return;
     if (items(i).includes(name)) { byId('error').textContent='השם כבר קיים ברשימה.'; return; }
     const nextState={...state,custom:{...state.custom,[i]:[...items(i),name]}};
-    if (await save(nextState)) after(name);
-  };
+    button.disabled=true;
+    try{if(await save(nextState) && form.isConnected) after(name);}
+    finally{button.disabled=false;}
+  });
 }
 const addMarkup='<form class="add" id="addItem" hidden><input id="itemName" aria-label="שם הסעיף החדש" placeholder="שם סעיף חדש" maxlength="80" required><button>הוספת סעיף</button></form>';
 const newItemMarkup='<button type="button" id="newItem" class="newItemButton" aria-expanded="false" aria-controls="addItem">＋ סעיף חדש</button>'+addMarkup;
@@ -721,10 +734,7 @@ function wizard(month,i=0,draft=structuredClone(state.months[month]||{})) {
     wizard(month,i,draft);
     const updated=[...new Set([...items(i),...Object.keys(draft[i]||{})])];
     byId('amount'+updated.indexOf(name))?.focus();
-  });
-  byId('addItem').addEventListener('submit',event=>{
-    if (!capture()) { event.preventDefault(); event.stopImmediatePropagation(); }
-  },true);
+  },capture);
   const commit=async ()=>{
     if (!capture()) return;
     if (await save({...state,months:{...state.months,[month]:draft}})) { modal.close(); render(); }
@@ -895,19 +905,22 @@ async function refreshCloud(){
     return true;
   }finally{cloudBusy=false;}
 }
-async function enterDrive(response){
+const driveSessionKey='maazan-drive-session';
+async function enterDrive(response,restoring=false){
   try{
-    if(response.error || !response.access_token || !google.accounts.oauth2.hasGrantedAllScopes(response,driveScope)) throw new Error('הכניסה לא הושלמה או שהגישה לדרייב לא אושרה.');
+    if(response.error || !response.access_token || (!restoring && !google.accounts.oauth2.hasGrantedAllScopes(response,driveScope))) throw new Error('הכניסה לא הושלמה או שהגישה לדרייב לא אושרה.');
     driveToken=response.access_token;
     if(!await refreshCloud()) throw new Error('לא ניתן לטעון את הנתונים מדרייב.');
+    if(!restoring) try{sessionStorage.setItem(driveSessionKey,JSON.stringify({access_token:driveToken,expiresAt:Date.now()+Number(response.expires_in)*1000}));}catch{}
     byId('cloudGate').innerHTML='';
     byId('cloudGate').hidden=true;
     byId('cloudToolbar').hidden=false;
     byId('appMain').hidden=false;
-  }catch(error){driveToken=undefined;byId('cloudGateError').textContent=error.message;}
+  }catch(error){driveToken=undefined;if(restoring) showDriveLogin();byId('cloudGateError').textContent=error.message;}
   finally{const button=byId('connectDrive');if(button) button.disabled=false;}
 }
 function showDriveLogin(){
+  try{sessionStorage.removeItem(driveSessionKey);}catch{}
   if(modal.open) modal.close();
   modal.innerHTML='';
   byId('dashboard').innerHTML='';
@@ -958,7 +971,7 @@ async function openCloudLogin(){
       document.head.append(script);
     });
     driveClient=google.accounts.oauth2.initTokenClient({
-      client_id:driveClientId,scope:driveScope,include_granted_scopes:false,callback:enterDrive,
+      client_id:driveClientId,scope:driveScope,include_granted_scopes:false,callback:response=>enterDrive(response),
       error_callback:()=>{
         byId('connectDrive').disabled=false;
         byId('cloudGateError').textContent='חלון ההתחברות נסגר או נחסם. אפשרי חלונות קופצים ונסי שוב.';
@@ -970,7 +983,10 @@ async function openCloudLogin(){
       try{if(!await refreshCloud()) byId('cloudStatus').textContent='סגרי חלונות פתוחים לפני הרענון.';}
       catch(error){byId('cloudStatus').textContent=error.message;}
     };
-    showDriveLogin();
+    let session;
+    try{session=JSON.parse(sessionStorage.getItem(driveSessionKey)||'null');}catch{}
+    if(session?.expiresAt>Date.now()+15000) await enterDrive(session,true);
+    else showDriveLogin();
   }catch{gate('<h1>מסך ההתחברות לא נטען</h1><p>בדקי את החיבור לאינטרנט ורענני את הדף.</p>');}
 }
 if(cloudMode) openCloudLogin();
