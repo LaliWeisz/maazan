@@ -5,7 +5,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src data: blob:; connect-src https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
-dialog.settingsDialog.chargeDetailDialog{width:calc(96vw / var(--interface-scale));max-width:calc(96vw / var(--interface-scale));height:calc(99dvh / var(--interface-scale));max-height:calc(99dvh / var(--interface-scale));padding:clamp(16px,2.5dvh,30px) clamp(20px,3vw,50px)}
+.filePicker{display:grid;justify-items:center;gap:8px;padding:22px;border:1px dashed #8eb8a6;border-radius:16px;background:#eff7f2;cursor:pointer;text-align:center}.filePicker:focus-within{outline:2px solid var(--green)}.filePicker input{position:absolute;width:1px!important;height:1px;opacity:0}.filePicker strong{color:#205b4b}.uploadedFiles ul li{background:#f4f8f5;border:1px solid #e1ebe3;border-radius:12px;margin:6px 0;padding:7px 10px}.uploadedFiles .fileLink{text-decoration:none}.uploadedFiles .fileLink:hover{text-decoration:underline}
+.expenseChoices{display:flex;gap:10px;overflow-x:auto;padding:7px 4px}.expenseChoices button{display:grid;justify-items:center;align-content:start;gap:4px;flex:0 0 84px;background:transparent;border:0;border-radius:10px;padding:3px;font-size:13px}.expenseChoices .icon{width:47px;height:47px;border-radius:50%;margin:0;background:color-mix(in srgb,var(--item-color) 60%,white)!important}.expenseChoices [aria-pressed=true] .icon{outline:2px solid var(--green);outline-offset:2px}
+.expenseChoices{justify-content:safe center;gap:clamp(2px,.55vw,8px)}.expenseChoices button{flex:0 1 84px;min-width:61px}.expenseChoices button span:last-child{overflow-wrap:anywhere}
+#saveClassification:disabled,#saveClassification:disabled:hover{background:#e5e7eb;color:#626970;border-color:#d5d8dd;box-shadow:none;cursor:not-allowed;opacity:1}
+dialog.settingsDialog:is(.chargeDetailDialog,.entryDialog){width:min(980px,calc(100% - 60px));max-width:none;height:calc(99dvh / var(--interface-scale));max-height:calc(99dvh / var(--interface-scale));padding:clamp(16px,2.5dvh,30px) clamp(20px,3vw,50px)}
+@media(max-width:600px){dialog.settingsDialog:is(.chargeDetailDialog,.entryDialog){width:calc(100% - 32px)}}
+.chargeDetailDialog .categoryChoices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:clamp(2px,.55vw,8px)}.chargeDetailDialog .categoryChoices button{min-width:0;padding-inline:1px;font-size:clamp(10px,1.45vw,13px);overflow-wrap:anywhere}.chargeDetailDialog .categoryChoices .icon{width:min(100%,72px);height:auto;aspect-ratio:1}
 .busyIndicator{position:fixed;inset-inline-start:50%;inset-block-end:24px;transform:translateX(50%);z-index:1000;display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#183631;box-shadow:0 3px 16px #172d2630;pointer-events:none}.busyIndicator[hidden],body:has(dialog[open])>#pageBusy{display:none}.busySpinner{width:20px;height:20px;border:3px solid #dceee8;border-top-color:var(--green);border-radius:50%;animation:busySpin .7s linear infinite}@keyframes busySpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.busySpinner{animation-duration:1.8s}}
 :root{font:400 16px/1.5 "Segoe UI",system-ui,sans-serif;color:#183631;background:#f5f7f3;--muted:#516760;--line:#dce6df;--green:#205b4b}
 *{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible{outline:3px solid #799e91;outline-offset:3px}
@@ -48,6 +54,8 @@ main{max-width:none}main>:not(#dashboard),#dashboard>.summary,#dashboard>.panel{
 .expenseDetails{border-bottom:1px solid var(--line)}.expenseDetails summary{cursor:pointer;padding:12px 3px}.expenseDetails summary b{float:left;margin-inline-start:12px}.expenseCharges{display:grid;gap:8px;padding:0 0 12px}.expenseCharges .chargeHeading{font-size:16px}.chargeBadges{display:flex;flex-wrap:wrap;gap:6px}.chargeBadge{border-radius:999px;background:#e1eee7;color:#205b4b;padding:3px 8px}.expenseCharges .actions{margin-top:8px}
 .expenseCharges .chargeBadges{margin-top:8px}.chargeNoteText{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
 .viewToolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}.viewToolbar .viewSwitch{margin:0}#exportExcel{background:#faf8ee;font-weight:700;box-shadow:0 2px 4px #27241826}
+.viewTools{display:flex;gap:8px;flex-wrap:wrap}.dangerButton{color:#922c32;border-color:#dfb8b9}.dangerButton:hover{background:#fce9e7}.dangerButton:disabled{opacity:.55;cursor:not-allowed}
+.viewTools .iconButton{width:45px;height:45px;padding:0;display:grid;place-items:center}.viewTools .iconButton svg{width:23px;height:23px}#exportExcel.iconButton{color:#23633a}
 .uploadedFiles{margin:10px 0 0}.uploadedFiles h3{font-size:16px;margin:0 0 5px}.uploadedFiles ul{list-style:none;margin:0;padding:0;max-height:140px;overflow-y:auto}.uploadedFiles li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.uploadedFiles li span:first-child{overflow-wrap:anywhere;min-width:0}.fileStatus{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border-radius:999px;padding:3px 9px;font-size:13px;font-weight:600}.fileStatus::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.statusNew{background:#fce9e7;color:#922c32}.statusProgress{background:#fff0da;color:#8a490b}.statusComplete{background:#e3f2e7;color:#23633a}
 .uploadedFiles .fileLink{padding:3px 6px;border:0;border-radius:6px;background:transparent;text-align:start;color:#205b4b;text-decoration:underline;overflow-wrap:anywhere;min-width:0}.fileReviewOptions{display:grid;gap:8px}.fileReviewOptions button{display:flex;justify-content:space-between;gap:10px;text-align:start;border-radius:12px}.fileReviewOptions span{overflow-wrap:anywhere}.fileReviewOptions small{flex:none}
 #cloudToolbar[hidden]{display:none}#cloudGate{padding:24px}#cloudGate input{width:min(68%,320px)}#cloudGate h1{font-size:32px}
@@ -66,11 +74,11 @@ dialog.settingsListDialog{width:min(1260px,calc(100% - 24px));height:calc(94dvh 
 <div id="cloudToolbar" class="row" hidden><span id="cloudStatus" class="muted" role="status"></span><button id="cloudMigrate" hidden>העברת נתונים מהדפדפן</button><button id="cloudRefresh">רענון מהענן</button><button id="cloudSignOut">התנתקות</button></div>
 <div class="row"><h1>הוצאות ואשראי</h1><button class="toolbarButton" id="settings"><span aria-hidden="true">⚙</span> הגדרת סוגי הוצאות</button></div>
 <p class="subtitle muted">מאזן חודשי של הכנסות והוצאות לפי קטגוריות</p>
-<div class="viewToolbar"><div class="viewSwitch" aria-label="סוג תצוגה"><button id="monthly">מאזן חודשי</button><button id="credit">פירוט אשראי</button></div><button id="exportExcel">ייצוא נתונים לאקסל</button></div>
+<div class="viewToolbar"><div class="viewSwitch" aria-label="סוג תצוגה"><button id="monthly">מאזן חודשי</button><button id="credit">פירוט אשראי</button></div><div class="viewTools"><button type="button" id="exportExcel" class="iconButton" title="ייצוא נתונים לאקסל" aria-label="ייצוא נתונים לאקסל"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H10 M13 8h5 M13 12h5 M13 16h5"/><rect x="2" y="6" width="10" height="12" rx="2" fill="currentColor"/><path d="m5 9 4 6m0-6-4 6" stroke="#fff"/></svg></button><button type="button" id="resetMonth" class="dangerButton iconButton" title="איפוס נתוני החודש" aria-label="איפוס נתוני החודש"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 10v7 M14 10v7"/></svg></button></div></div>
 <div id="chargeNotices" aria-live="polite"></div>
 <div class="toolbar">
   <div class="periodActions">
-    <div class="monthPicker"><button id="next" aria-label="חודש הבא">›</button><span id="period" aria-live="polite"><span id="monthLabel"></span><button id="pickRange" aria-label="בחירת טווח חודשים" aria-haspopup="dialog" hidden></button></span><button id="previous" aria-label="חודש קודם">‹</button></div>
+    <div class="monthPicker"><button id="previous" aria-label="חודש קודם">›</button><span id="period" aria-live="polite"><span id="monthLabel"></span><button id="pickRange" aria-label="בחירת טווח חודשים" aria-haspopup="dialog" hidden></button></span><button id="next" aria-label="חודש הבא">‹</button></div>
     <div class="viewSwitch periodSwitch" role="group" aria-label="תקופת תצוגה"><button id="monthMode">תצוגה חודשית</button><button id="annual">תצוגה שנתית</button></div>
   </div>
 </div>
@@ -210,7 +218,7 @@ function render() {
   const dashboard = byId('dashboard');
   if (!hasData) {
     dashboard.innerHTML = '<section class="panel empty"><h2>עדיין לא הוזנו '+(credit?'הוצאות':'נתונים')+' '+(annual?'לתקופה הזו':'ל'+monthName(selected))+'</h2><button class="primary" id="addData"><span aria-hidden="true">＋</span> הוספת נתונים</button></section>';
-    byId('addData').onclick = ()=>wizard(selected,credit ? 1 : 0);
+    byId('addData').onclick = ()=>entryMenu(selected,credit ? 1 : 0);
     return;
   }
   if (credit) {
@@ -321,6 +329,28 @@ function show(title,content,dialogClass='') {
   byId('close').onclick=()=>modal.close();
   if (!modal.open) modal.showModal();
 }
+function withoutMonth(snapshot,month) {
+  const months={...snapshot.months};
+  delete months[month];
+  const charges=(snapshot.charges||[]).filter(charge=>charge.month!==month);
+  const remainingIds=new Set(charges.map(charge=>charge.id));
+  const uploads=(snapshot.uploads||[]).filter(upload=>upload.month!==month).map(upload=>({
+    ...upload,chargeIds:upload.chargeIds.filter(id=>remainingIds.has(id))
+  }));
+  return {...snapshot,months,charges,uploads};
+}
+byId('resetMonth').onclick=()=>{
+  const month=selected;
+  show('איפוס נתונים ל'+monthName(month),'<p>האיפוס ימחק מהאתר את כל הנתונים של החודש הזה, כולל חיובים, קבצים שהועלו, הערות, קבלות ותזכורות. אין אפשרות לבטל את הפעולה מתוך האתר.</p><div class="dialogActions"><button type="button" id="cancelResetMonth">ביטול</button><button type="button" class="dangerButton" id="confirmResetMonth">איפוס החודש</button></div>');
+  byId('cancelResetMonth').onclick=()=>modal.close();
+  byId('confirmResetMonth').onclick=async event=>{
+    const button=event.currentTarget;
+    button.disabled=true;
+    try{
+      if(await save(withoutMonth(state,month))){modal.close();render();}
+    }finally{button.disabled=false;}
+  };
+};
 function outsideDialog(event) {
   if(event.target!==modal) return false;
   const bounds=modal.getBoundingClientRect();
@@ -432,7 +462,7 @@ function parseStatement(source,{excel=false}={}) {
   }
   throw new Error('לא נמצאו עמודות פירוט אשראי או תנועות עו״ש. חפשו עמודות של שם בית עסק וסכום לחיוב או תיאור התנועה וזכות/חובה.');
 }
-async function readWorkbook(bytes) {
+async function readWorkbook(bytes,parse=parseStatement,sheetNames=null) {
   const view=new DataView(bytes);
   const data=new Uint8Array(bytes);
   const decoder=new TextDecoder();
@@ -458,11 +488,23 @@ async function readWorkbook(bytes) {
   }
   const texts=node=>Array.from(node.getElementsByTagName('t'),element=>element.textContent).join('');
   const strings=entries.has('xl/sharedStrings.xml')?Array.from((await xml('xl/sharedStrings.xml')).getElementsByTagName('si'),texts):[];
-  const sheets=[...entries.keys()].filter(name=>/^xl\/worksheets\/sheet\d+\.xml$/.test(name));
+  let sheets=[...entries.keys()].filter(name=>/^xl\/worksheets\/sheet\d+\.xml$/.test(name)).map(path=>({path}));
+  if(sheetNames){
+    const workbook=await xml('xl/workbook.xml');
+    const relationships=await xml('xl/_rels/workbook.xml.rels');
+    const targets=new Map(Array.from(relationships.getElementsByTagName('Relationship'),node=>[node.getAttribute('Id'),node.getAttribute('Target')]));
+    const paths=new Map(Array.from(workbook.getElementsByTagName('sheet'),node=>{
+      const target=targets.get(node.getAttributeNS(relationNamespace,'id'))||'';
+      return [node.getAttribute('name'),target.startsWith('/')?target.slice(1):'xl/'+target];
+    }));
+    sheets=sheetNames.map((name,index)=>({path:paths.get(name),index,name}));
+    if(sheets.some(sheet=>!entries.has(sheet.path))) throw new Error('לא נמצאו כל גיליונות ינואר–אוקטובר בקובץ.');
+  }
+  const batch=[];
   let error;
-  for(const name of sheets){
-    const book=await xml(name);
-    const source=Array.from(book.getElementsByTagName('row'),row=>{
+  for(const sheet of sheets){
+    const book=await xml(sheet.path);
+    const rows=Array.from(book.getElementsByTagName('row'),row=>{
       const columns=[];
       for(const cell of row.getElementsByTagName('c')){
         const ref=cell.getAttribute('r')||'';
@@ -471,21 +513,31 @@ async function readWorkbook(bytes) {
         const type=cell.getAttribute('t');
         const value=cell.getElementsByTagName('v')[0]?.textContent||'';
         const text=type==='s'?strings[Number(value)]||'':type==='inlineStr'?texts(cell):value;
-        columns[column]='"'+text.replace(/[\r\n]+/g,' ').replace(/"/g,'""')+'"';
+        columns[column]=text;
       }
-      return columns.join('\t');
-    }).join('\n');
-    try{return parseStatement(source,{excel:true});}
+      return columns;
+    });
+    if(sheetNames){batch.push(parse(rows,sheet.index,sheet.name));continue;}
+    try{
+      if(parse!==parseStatement) return parse(rows);
+      return parse(rows.map(row=>row.map(cell=>'"'+cell.replace(/[\r\n]+/g,' ').replace(/"/g,'""')+'"').join('\t')).join('\n'),{excel:true});
+    }
     catch(problem){error=problem;}
   }
+  if(sheetNames) return batch;
   throw error || new Error('לא נמצאו גיליונות בקובץ ה־Excel.');
 }
+const filePickerMarkup=(accept,id='statementFile',required=true)=>'<label class="filePicker"><strong>↑ בחירת קובץ מהמחשב</strong><span id="'+id+'Name" class="muted">לחצי כאן כדי לבחור את הקובץ</span><input id="'+id+'" type="file" accept="'+accept+'"'+(required?' required':'')+'></label>';
+function bindFilePicker(id='statementFile'){
+  const input=byId(id);
+  input.onchange=()=>{byId(id+'Name').textContent=input.files[0]?.name||'לחצי כאן כדי לבחור את הקובץ';};
+}
 function uploadCharges(month,i,draft) {
-  show('העלאת פירוט אשראי או עו״ש','<p class="muted">התנועות שיאושרו יתווספו ל'+monthName(month)+'. אפשר להעלות קובץ Excel ‏(XLSX), CSV או TSV של פירוט אשראי או תנועות עו״ש.</p><form id="uploadForm" class="chargeForm"><label class="field">קובץ פירוט<input id="statementFile" type="file" accept=".xlsx,.csv,.tsv" required></label><div class="dialogActions"><button type="button" id="entryBack">חזרה</button><button class="primary" id="readFile">הצגת תנועות</button></div></form>');
-  byId('entryBack').onclick=()=>wizard(month,i,draft);
-  byId('uploadForm').onsubmit=async event=>{
-    event.preventDefault();
-    const form=event.currentTarget;
+  show('העלאת פירוט אשראי או עו״ש','<p class="muted">התנועות שיאושרו יתווספו ל'+monthName(month)+'. אפשר להעלות קובץ Excel ‏(XLSX), CSV או TSV של פירוט אשראי או תנועות עו״ש.</p><form id="uploadForm" class="chargeForm">'+filePickerMarkup('.xlsx,.csv,.tsv')+'<div class="dialogActions"><button type="button" id="entryBack">חזרה</button><button class="primary" id="readFile">הצגת תנועות</button></div></form>');
+  byId('entryBack').onclick=()=>entryMenu(month,i);
+  bindFilePicker();
+  const form=byId('uploadForm');
+  bindFormAction(form,byId('readFile'),async()=>{
     const file=byId('statementFile').files[0];
     if(!file) return;
     const button=byId('readFile');
@@ -504,19 +556,20 @@ function uploadCharges(month,i,draft) {
     } catch(error){
       if(form.isConnected && modal.open) byId('error').textContent=error.message;
     } finally{button.disabled=false;}
-  };
+  });
 }
 const allCharges=()=>state.charges||[];
 async function registerCharges(month,charges,draft,filename) {
   const records=allCharges().slice();
-  const known=new Set(records.map(charge=>charge.id));
+  const known=new Set(records.filter(charge=>charge.month===month).map(charge=>charge.id));
   const occurrences=new Map();
   const chargeIds=[];
   for(const charge of charges){
     const fingerprint=JSON.stringify([charge.name,charge.cents,charge.date,charge.time,charge.card,...(charge.bank?[charge.bank.direction,charge.bank.reference]:[])]);
     const occurrence=(occurrences.get(fingerprint)||0)+1;
     occurrences.set(fingerprint,occurrence);
-    const id=fingerprint+'#'+occurrence;
+    const legacyId=fingerprint+'#'+occurrence;
+    const id=known.has(legacyId)?legacyId:month+':'+legacyId;
     chargeIds.push(id);
     if(!known.has(id)) records.push({...charge,id,month});
   }
@@ -525,22 +578,24 @@ async function registerCharges(month,charges,draft,filename) {
   const nextUploads=matching?uploads:[...uploads,{month,filename,chargeIds}];
   if(!await save({...state,charges:records,uploads:nextUploads,months:{...state.months,[month]:draft}})) return;
   render();
-  const pending=records.filter(charge=>charge.month===month && !charge.item);
+  const uploadedIds=new Set(chargeIds);
+  const pending=records.filter(charge=>uploadedIds.has(charge.id) && !charge.item);
   if(pending.length) reviewCharge(pending.map(charge=>charge.id));
   else chargeList(records.filter(charge=>charge.month===month),'חיובים שהועלו');
 }
 function uploadedFilesMarkup(month) {
   const files=state.uploads||[];
-  const uploads=files.map((upload,index)=>({...upload,index})).sort((a,b)=>Number(b.month===month)-Number(a.month===month) || b.month-a.month);
+  const uploads=files.map((upload,index)=>({...upload,index})).filter(upload=>upload.month===month);
   const byId=new Map(allCharges().map(charge=>[charge.id,charge]));
   const linked=new Set(uploads.flatMap(upload=>upload.chargeIds));
-  const hasLegacy=allCharges().some(charge=>charge.month===month && !linked.has(charge.id));
+  const hasLegacy=allCharges().some(charge=>charge.month===month && !charge.id.startsWith('manual-') && !linked.has(charge.id));
   if(!uploads.length && !hasLegacy) return '';
   const list=uploads.map(upload=>{
     const count=upload.chargeIds.filter(id=>byId.get(id)?.item).length;
     const size=upload.chargeIds.length;
-    const [label,style]=count===size?['סיווג הושלם','statusComplete']:count?['בתהליך','statusProgress']:['טרם סווג','statusNew'];
-    return '<li><button type="button" class="fileLink" data-upload-index="'+upload.index+'"><bdi>'+escapeText(upload.filename)+'</bdi> <small>· '+monthName(upload.month)+'</small></button><span class="fileStatus '+style+'">'+label+' · '+count+'/'+size+'</span></li>';
+    const [label,style]=!size?['אין חיובים','']:count===size?['סיווג הושלם','statusComplete']:count?['בתהליך','statusProgress']:['טרם סווג','statusNew'];
+    if(upload.kind==='history') return '<li><span>▤ <bdi>'+escapeText(upload.filename)+'</bdi></span><span class="fileStatus statusComplete">'+upload.itemCount+' סעיפים יובאו</span></li>';
+    return '<li><button type="button" class="fileLink" data-upload-index="'+upload.index+'">▤ <bdi>'+escapeText(upload.filename)+'</bdi></button><span class="fileStatus '+style+'">'+label+' · '+count+'/'+size+'</span></li>';
   }).join('');
   return '<section class="uploadedFiles"><h3>קבצים שהועלו</h3>'+(list?'<ul>'+list+'</ul>':'')+(hasLegacy?'<p class="muted">יש חיובים ישנים ללא שם קובץ. העלאה חוזרת של הקובץ המקורי תשמור את שמו ותזהה חיובים תואמים שכבר נמצאים ברשימה.</p>':'')+'</section>';
 }
@@ -549,7 +604,7 @@ function pendingForFile(upload) {
   return allCharges().filter(charge=>ids.has(charge.id) && !charge.item).map(charge=>charge.id);
 }
 function choosePendingDocument(pending) {
-  const files=state.uploads||[];
+  const files=(state.uploads||[]).filter(file=>file.month===selected);
   const options=files.map(file=>({name:file.filename,month:file.month,ids:pendingForFile(file)})).filter(file=>file.ids.length);
   const linked=new Set(options.flatMap(file=>file.ids));
   const legacy=pending.filter(charge=>!linked.has(charge.id));
@@ -559,7 +614,7 @@ function choosePendingDocument(pending) {
   modal.querySelectorAll('[data-review-file]').forEach(button=>button.onclick=()=>reviewCharge(options[Number(button.dataset.reviewFile)].ids));
 }
 function renderChargeNotices() {
-  const pending=allCharges().filter(charge=>!charge.item);
+  const pending=allCharges().filter(charge=>charge.month===selected && !charge.item);
   const displayedMonths=new Set(periodMonths());
   const reminders=allCharges().filter(charge=>charge.reminder && displayedMonths.has(charge.month+1));
   byId('chargeNotices').innerHTML=(pending.length?'<div class="row notice"><strong>חיובים לא מסווגים לבירור ('+pending.length+')</strong><button id="reviewPending">המשך סיווג</button></div>':'')+(reminders.length?'<div class="row notice"><strong>תזכורות לחיובים ('+reminders.length+')</strong><button id="showReminders">הצגת תזכורות</button></div>':'')+(credit && allCharges().length?'<div class="chargeTools"><button id="showCharges">חיובים שהועלו</button></div>':'');
@@ -589,32 +644,65 @@ function chargeList(records,title) {
   show(title,records.map((charge,index)=>'<div class="chargeCard chargeTools">'+chargeTitle(charge)+'<div class="actions"><small>'+(charge.item?categories[charge.category][0]+' · '+escapeText(charge.item):'ממתין לסיווג')+'</small><button data-charge-number="'+index+'">פרטי חיוב</button></div></div>').join('')||'<p>אין חיובים להצגה.</p>');
   modal.querySelectorAll('[data-charge-number]').forEach(button=>button.onclick=()=>reviewCharge([records[Number(button.dataset.chargeNumber)].id]));
 }
-function reviewCharge(ids,index=0) {
-  const charge=allCharges().find(record=>record.id===ids[index]);
+function reviewCharge(ids,index=0,manual=null) {
+  const charge=manual||allCharges().find(record=>record.id===ids[index]);
   let category=charge.category;
   let selectedItem=charge.item||'';
   const draftItems=new Map();
   const day=chargeDay(charge);
   const sameDay=day?allCharges().filter(record=>record.id!==charge.id && chargeDay(record)?.getTime()===day.getTime()):[];
-  show('פרטי חיוב','<p class="muted">'+monthName(charge.month)+' · חיוב '+(index+1)+' מתוך '+ids.length+'</p><div class="chargeCard">'+chargeTitle(charge)+'</div><details class="chargeTools"><summary>חיובים נוספים באותו יום ('+sameDay.length+')</summary>'+sameDay.map(record=>'<div class="detail"><div>'+chargeTitle(record)+'</div></div>').join('')+'</details><div class="categoryChoices" aria-label="בחירת קטגוריה">'+categories.map(([name],i)=>i===0 && charge.bank?.direction!=='in'?'':'<button type="button" data-choice="'+i+'" aria-pressed="false">'+icon(i)+'<span>'+name+'</span></button>').join('')+'</div><div id="chargeItems"></div><form id="chargeForm" class="chargeForm"><label class="field">הערה<textarea id="chargeNote" maxlength="2000">'+escapeText(charge.note||'')+'</textarea></label><label class="field">תזכורת ב'+monthName(charge.month+1)+'<input id="chargeReminder" type="checkbox" '+(charge.reminder?'checked':'')+'></label><label class="field">צירוף קבלה<input id="chargeReceipt" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"></label>'+(charge.receipt?'<p><button type="button" id="reviewReceipt">פתיחת הקבלה השמורה</button></p>':'')+'<div class="dialogActions"><button type="button" id="leavePending">'+(charge.item?'עדכון פרטים':'שמירה לבירור')+'</button><button class="primary" id="saveClassification">שמירת סיווג'+(index+1<ids.length?' ומעבר לבא':'')+'</button></div></form>','settingsDialog');
+  show('פרטי חיוב','<p class="muted">'+monthName(charge.month)+(manual?'':' · חיוב '+(index+1)+' מתוך '+ids.length)+'</p><div class="chargeCard">'+chargeTitle(charge)+'</div><details class="chargeTools"><summary>חיובים נוספים באותו יום ('+sameDay.length+')</summary>'+sameDay.map(record=>'<div class="detail"><div>'+chargeTitle(record)+'</div></div>').join('')+'</details><div class="categoryChoices" aria-label="בחירת קטגוריה">'+categories.map(([name],i)=>i===0 && !manual && charge.bank?.direction!=='in'?'':'<button type="button" data-choice="'+i+'" aria-pressed="false">'+icon(i)+'<span>'+name+'</span></button>').join('')+'</div><div id="chargeItems"></div><form id="chargeForm" class="chargeForm"><label class="field">הערה<textarea id="chargeNote" maxlength="2000">'+escapeText(charge.note||'')+'</textarea></label><label class="field">תזכורת ב'+monthName(charge.month+1)+'<input id="chargeReminder" type="checkbox" '+(charge.reminder?'checked':'')+'></label><label class="field">צירוף קבלה<input id="chargeReceipt" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"></label>'+(charge.receipt?'<p><button type="button" id="reviewReceipt">פתיחת הקבלה השמורה</button></p>':'')+'<div class="dialogActions"><button type="button" id="leavePending">'+(charge.item?'עדכון פרטים':'שמירה לבירור')+'</button><button class="primary" id="saveClassification" disabled>שמירת סיווג'+(index+1<ids.length?' ומעבר לבא':'')+'</button></div></form>','settingsDialog');
   const choices=modal.querySelectorAll('[data-choice]');
   modal.classList.add('chargeDetailDialog');
+  if(manual){
+    modal.querySelector('.chargeCard').hidden=true;
+    modal.querySelector('.chargeTools').hidden=true;
+    byId('dialogTitle').textContent='הוספת חיוב ידנית';
+    const fields='<label class="field">שם החיוב<input id="manualName" required maxlength="120"></label><label class="field">סכום בשקלים<input id="manualAmount" type="number" step="0.01" min="-999999999" max="999999999" required></label><label class="field">תאריך העסקה<input id="manualDate" type="date"></label>';
+    byId('chargeForm').insertAdjacentHTML('afterbegin',fields);
+    byId('chargeReceipt').closest('label').outerHTML='<div class="chargeTools"><div>צירוף קבלה</div>'+filePickerMarkup('application/pdf,image/png,image/jpeg,image/webp','chargeReceipt',false)+'</div>';
+    bindFilePicker('chargeReceipt');
+    byId('leavePending').hidden=true;
+    byId('saveClassification').textContent='שמירת חיוב';
+  }
   if(charge.receipt) byId('reviewReceipt').onclick=()=>openReceipt(charge.receipt);
   const saveButton=byId('saveClassification');
+  let savingCharge=false;
+  if(manual){
+    byId('manualName').addEventListener('input',updateSaveButton);
+    byId('manualAmount').addEventListener('input',updateSaveButton);
+  }
+  function updateSaveButton(){
+    const amount=manual?byId('manualAmount'):null;
+    const validManual=!manual || (Boolean(byId('manualName').value.trim()) &&
+      amount.value!=='' && Number.isFinite(amount.valueAsNumber) && amount.validity.valid);
+    const ready=!savingCharge && Number.isInteger(category) && Boolean(selectedItem) && validManual;
+    saveButton.disabled=!ready;
+    return ready;
+  }
   function showItems() {
     choices.forEach(button=>button.setAttribute('aria-pressed',Number(button.dataset.choice)===category));
-    saveButton.disabled=!selectedItem;
+    updateSaveButton();
     if(category===undefined) return;
     const names=[...new Set([...items(category),...(draftItems.get(category)||[]),...(selectedItem?[selectedItem]:[])])];
-    byId('chargeItems').innerHTML='<label class="field">סעיף בקטגוריה '+categories[category][0]+'<select id="chargeItem"><option value="">בחירת סעיף</option>'+names.map((name,index)=>'<option value="'+index+'">'+escapeText(name)+'</option>').join('')+'<option value="new">סעיף חדש</option></select></label>'+addMarkup;
-    byId('chargeItem').value=selectedItem?String(names.indexOf(selectedItem)):'';
-    byId('chargeItem').onchange=event=>{
-      const value=event.target.value;
-      selectedItem=value!=='' && value!=='new' ? names[Number(value)] : '';
-      saveButton.disabled=!selectedItem;
-      const adding=value==='new';
-      byId('addItem').hidden=!adding;
-      if(adding) byId('itemName').focus();
+    const itemRegion=byId('chargeItems');
+    itemRegion.innerHTML='<div>סעיף בקטגוריה '+categories[category][0]+'</div><div class="expenseChoices" aria-label="בחירת סעיף" style="--item-color:'+categories[category][2]+'">'+names.map((name,index)=>'<button type="button" data-item-choice="'+index+'" aria-pressed="'+(name===selectedItem)+'">'+icon(category)+'<span>'+escapeText(name)+'</span></button>').join('')+'<button type="button" id="showNewChargeItem" aria-expanded="false" aria-controls="addItem"><span class="icon" aria-hidden="true">＋</span><span>סעיף חדש</span></button></div>'+addMarkup;
+    const itemButtons=itemRegion.querySelectorAll('[data-item-choice]');
+    const newButton=byId('showNewChargeItem');
+    itemButtons.forEach(button=>button.onclick=()=>{
+      selectedItem=names[Number(button.dataset.itemChoice)];
+      itemButtons.forEach(choice=>choice.setAttribute('aria-pressed',String(choice===button)));
+      byId('addItem').hidden=true;
+      newButton.setAttribute('aria-expanded','false');
+      updateSaveButton();
+    });
+    newButton.onclick=()=>{
+      selectedItem='';
+      itemButtons.forEach(button=>button.setAttribute('aria-pressed','false'));
+      byId('addItem').hidden=false;
+      newButton.setAttribute('aria-expanded','true');
+      updateSaveButton();
+      byId('itemName').focus();
     };
     const add=byId('addItem');
     bindFormAction(add,add.querySelector('button'),()=>{
@@ -631,8 +719,11 @@ function reviewCharge(ids,index=0) {
   const form=byId('chargeForm');
   async function commit(classify) {
     const partial={note:byId('chargeNote').value,reminder:byId('chargeReminder').checked};
+    const record=manual?{...manual,name:byId('manualName').value.trim(),cents:Math.round(byId('manualAmount').valueAsNumber*100),date:byId('manualDate').value}:charge;
+    if(manual && !record.name){byId('error').textContent='יש להזין שם לחיוב.';return;}
     const file=byId('chargeReceipt').files[0];
     const pendingButton=byId('leavePending');
+    savingCharge=true;
     pendingButton.disabled=true;
     saveButton.disabled=true;
     const done=beginBusy(index+1<ids.length?'שומר ועובר לחיוב הבא…':'שומר את החיוב…');
@@ -649,19 +740,21 @@ function reviewCharge(ids,index=0) {
       }
       if(!form.isConnected || !modal.open) return;
       if(classify) Object.assign(partial,{category,item:selectedItem});
-      const apply=snapshot=>updateChargeSnapshot(snapshot,charge,partial);
+      const apply=snapshot=>updateChargeSnapshot(snapshot,record,partial,Boolean(manual));
       if(!await save(apply(state),apply)) return;
       render();
       if(index+1<ids.length) reviewCharge(ids,index+1);
       else modal.close();
     }catch(error){if(form.isConnected) byId('error').textContent=error.message;}
-    finally{done();pendingButton.disabled=false;saveButton.disabled=!selectedItem;}
+    finally{done();savingCharge=false;pendingButton.disabled=false;if(form.isConnected) updateSaveButton();}
   }
-  bindFormAction(form,saveButton,()=>{if(selectedItem) return commit(true);});
+  bindFormAction(form,saveButton,()=>{if(updateSaveButton()) return commit(true);});
   byId('leavePending').onclick=()=>commit(false);
 }
-function updateChargeSnapshot(snapshot,charge,changes){
-  const original=snapshot.charges?.find(record=>record.id===charge.id);
+function updateChargeSnapshot(snapshot,charge,changes,create=false){
+  const records=snapshot.charges||[];
+  const existing=records.find(record=>record.id===charge.id);
+  const original=existing||(create?charge:null);
   if(!original) throw new Error('החיוב כבר לא נמצא בדרייב.');
   for(const key of Object.keys(changes)){
     if(JSON.stringify(original[key])!==JSON.stringify(charge[key]) &&
@@ -683,7 +776,8 @@ function updateChargeSnapshot(snapshot,charge,changes){
     const names=custom[changes.category]||categories[changes.category][3];
     if(!names.includes(changes.item)) custom[changes.category]=[...names,changes.item];
   }
-  return {...snapshot,custom,charges:snapshot.charges.map(record=>record.id===charge.id?{...record,...changes}:record),months:{...snapshot.months,[charge.month]:monthData}};
+  const updated={...original,...changes};
+  return {...snapshot,custom,charges:existing?records.map(record=>record.id===charge.id?updated:record):[...records,updated],months:{...snapshot.months,[charge.month]:monthData}};
 }
 function openReceipt(receipt) {
   const match=/^data:(application\/pdf|image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(receipt.url||'');
@@ -758,6 +852,108 @@ function bindNewItem() {
     byId('itemName').focus();
   };
 }
+function parseHistoricalRows(rows,month){
+  const header=rows.findIndex(row=>row.includes('קטגוריה') && row.some(cell=>['סעיף','סוג הוצאה'].includes(cell)) && row.some(cell=>['סכום','סכום בשקלים'].includes(cell)));
+  if(header<0) throw new Error('לא נמצא גיליון עם עמודות קטגוריה, סעיף וסכום.');
+  const fields=rows[header];
+  const monthColumn=fields.indexOf('חודש');
+  const categoryColumn=fields.indexOf('קטגוריה');
+  const itemColumn=fields.findIndex(cell=>['סעיף','סוג הוצאה'].includes(cell));
+  const amountColumn=fields.findIndex(cell=>['סכום','סכום בשקלים'].includes(cell));
+  const rowsForMonth=rows.slice(header+1).filter(row=>row.some(cell=>cell?.trim()) &&
+    (monthColumn<0 || [monthName(month),numericMonth(month)].includes(row[monthColumn]?.trim())));
+  if(!rowsForMonth.length) throw new Error('לא נמצאו סעיפים עבור '+monthName(month)+'.');
+  return rowsForMonth.map(row=>{
+    const category=categories.findIndex(([name])=>name===row[categoryColumn]?.trim());
+    const item=row[itemColumn]?.trim();
+    const value=row[amountColumn]?.replace(/[₪,\s]/g,'');
+    const cents=Math.round(Number(value)*100);
+    if(category<0 || !item || !value || !Number.isSafeInteger(cents)) throw new Error('יש בקובץ סעיף עם קטגוריה או סכום לא תקינים.');
+    return {category,item,cents};
+  });
+}
+function applyHistoricalRows(snapshot,month,rows,filename){
+  const monthData=structuredClone(snapshot.months[month]||{});
+  const custom={...snapshot.custom};
+  for(const {category,item,cents} of rows){
+    const section=monthData[category]||{};
+    if(Object.hasOwn(section,item) && section[item]!==cents) throw new Error('כבר שמור סכום אחר לסעיף '+item+'. כדי למנוע דריסה, הייבוא נעצר.');
+    monthData[category]={...section,[item]:cents};
+    const names=custom[category]||categories[category][3];
+    if(!names.includes(item)) custom[category]=[...names,item];
+  }
+  const uploads=snapshot.uploads||[];
+  const already=uploads.some(file=>file.month===month && file.filename===filename && file.kind==='history');
+  return {...snapshot,custom,months:{...snapshot.months,[month]:monthData},uploads:already?uploads:[...uploads,{month,filename,kind:'history',itemCount:rows.length,chargeIds:[]}]};
+}
+const householdMonths=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר'];
+function parseHouseholdSheet(rows,index,name){
+  const header=rows.findIndex(row=>row[0]?.includes('הכנסות') && row[4]?.includes('דיור ורכב') && row[8]?.includes('ביטוח וחינוך') && row[12]?.includes('אוכל'));
+  if(header<0) throw new Error('מבנה הגיליון של '+name+' אינו תואם לקובץ חשבון הוצאות.');
+  const mappings=[
+    [0,()=>0],
+    [4,item=>/אינטרנט|טלפון|נטפרי/.test(item)?7:/ביטוח/.test(item)?6:/דלק|מוסך|טסט|חניו|פנגו|נסיע|ווייז|כביש/.test(item)?1:2],
+    [8,item=>/ביטוח|קופת חולים/.test(item)?6:/גן |מעון|חיידר|מטפלת/.test(item)?4:7],
+    [12,()=>3],
+    [16,item=>/ילדים|חוג/.test(item)?4:/שיפוץ|טמבור|לבית/.test(item)?2:/חריג/.test(item)?8:7],
+    [20,item=>/מעשר|תרומ|גמ[״"׳']?ח/.test(item)?10:9]
+  ];
+  const entries=new Map();
+  for(const row of rows.slice(header+1,header+17)){
+    for(const [column,classify] of mappings){
+      const item=row[column]?.trim();
+      const value=row[column+2]?.trim();
+      if(!value || Number(value)===0) continue;
+      const cents=Math.round(Number(value)*100);
+      if(!item || !Number.isSafeInteger(cents)) throw new Error('נמצא סכום חסר שם או לא תקין בגיליון '+name+'.');
+      const category=classify(item);
+      const key=category+'\0'+item;
+      entries.set(key,{category,item,cents:(entries.get(key)?.cents||0)+cents});
+    }
+  }
+  return {month:2026*12+index,entries:[...entries.values()]};
+}
+function uploadHistory(month,i){
+  show('ייבוא נתונים מוכנים מאקסל','<p>אפשר לייבא קובץ XLSX עבור '+monthName(month)+', או לייבא את ינואר–אוקטובר בבת אחת מקובץ חשבון הוצאות 2026.</p><form id="historyForm">'+filePickerMarkup('.xlsx')+'<label class="field"><span>קובץ חשבון הוצאות 2026 · ינואר–אוקטובר בלבד</span><input id="householdImport" type="checkbox"></label><div class="dialogActions"><button type="button" id="historyBack">חזרה</button><button class="primary" id="historyRead">ייבוא סעיפים</button></div></form>');
+  bindFilePicker();
+  byId('historyBack').onclick=()=>entryMenu(month,i);
+  const form=byId('historyForm');
+  const button=byId('historyRead');
+  bindFormAction(form,button,async()=>{
+    const file=byId('statementFile').files[0];
+    button.disabled=true;
+    const done=beginBusy('קורא נתונים מאקסל…');
+    try{
+      if(!file || !/\.xlsx$/i.test(file.name)) throw new Error('יש לבחור קובץ XLSX.');
+      const batch=byId('householdImport').checked;
+      const bytes=await file.arrayBuffer();
+      const months=batch?await readWorkbook(bytes,parseHouseholdSheet,householdMonths):
+        [{month,entries:await readWorkbook(bytes,cells=>parseHistoricalRows(cells,month))}];
+      if(!form.isConnected || !modal.open) return;
+      const updated=months.reduce((snapshot,entry)=>applyHistoricalRows(snapshot,entry.month,entry.entries,file.name),state);
+      if(await save(updated)){
+        if(batch){selected=months[0].month;annual=false;}
+        render();
+        entryMenu(selected,i);
+      }
+    }catch(error){if(form.isConnected) byId('error').textContent=error.message;}
+    finally{done();button.disabled=false;}
+  });
+}
+function entryMenu(month,i=0) {
+  show('הזנת נתונים','<p class="muted">'+monthName(month)+'</p><button type="button" id="importCharges" class="primary">העלאת פירוט אשראי</button>'+uploadedFilesMarkup(month)+'<div class="dialogActions"><button type="button" id="addManualCharge" class="primary">הוספת חיוב ידנית</button><button type="button" id="editExistingAmounts">עריכת סכומים קיימים</button></div>','settingsDialog entryDialog');
+  byId('importCharges').onclick=()=>uploadCharges(month,i,structuredClone(state.months[month]||{}));
+  byId('importCharges').insertAdjacentHTML('afterend',' <button type="button" id="importHistory">ייבוא נתונים מוכנים מאקסל</button>');
+  byId('importHistory').onclick=()=>uploadHistory(month,i);
+  byId('addManualCharge').onclick=()=>reviewCharge([],0,{id:'manual-'+crypto.randomUUID(),month,name:'',cents:0});
+  byId('editExistingAmounts').onclick=()=>wizard(month,i);
+  modal.querySelectorAll('[data-upload-index]').forEach(button=>button.onclick=()=>{
+    const upload=(state.uploads||[])[Number(button.dataset.uploadIndex)];
+    const ids=pendingForFile(upload);
+    if(ids.length) reviewCharge(ids);
+    else byId('error').textContent='כל החיובים בקובץ הזה כבר סווגו.';
+  });
+}
 function wizard(month,i=0,draft=structuredClone(state.months[month]||{})) {
   const entries=draft[i]||{};
   const names=[...new Set([...items(i),...Object.keys(entries)])];
@@ -771,14 +967,6 @@ function wizard(month,i=0,draft=structuredClone(state.months[month]||{})) {
     return true;
   }
   const go = target => { if(capture()) wizard(month,target,draft); };
-  modal.querySelector('.dialogHead').insertAdjacentHTML('afterend','<button type="button" id="importCharges">העלאת פירוט אשראי</button>'+uploadedFilesMarkup(month));
-  byId('importCharges').onclick=()=>{if(capture()) uploadCharges(month,i,draft);};
-  modal.querySelectorAll('[data-upload-index]').forEach(button=>button.onclick=()=>{
-    const upload=(state.uploads||[])[Number(button.dataset.uploadIndex)];
-    const ids=pendingForFile(upload);
-    if(ids.length) reviewCharge(ids);
-    else byId('error').textContent='כל החיובים בקובץ הזה כבר סווגו.';
-  });
   bindCarousel(modal,{loop:true,initial:i,onSettled:target=>{
     if(!capture()) return false;
     const restoreFocus=modal.querySelector('.carouselShell').contains(document.activeElement);
@@ -816,7 +1004,7 @@ function renderSettingsItems(i) {
   addForm(i,()=>{renderSettingsItems(i);byId('newItem').focus();});
 }
 byId('settings').onclick=()=>settings();
-byId('edit').onclick=()=>wizard(selected,credit ? 1 : 0);
+byId('edit').onclick=()=>entryMenu(selected,credit ? 1 : 0);
 byId('monthly').onclick=()=>{credit=false;render();};
 byId('credit').onclick=()=>{credit=true;render();};
 byId('monthMode').onclick=()=>{annual=false;render();};
