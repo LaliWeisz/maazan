@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://iffdrwmteevfmnijdfqa.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src data: blob:; connect-src https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
 :root{font:400 16px/1.5 "Segoe UI",system-ui,sans-serif;color:#183631;background:#f5f7f3;--muted:#516760;--line:#dce6df;--green:#205b4b}
@@ -59,7 +59,7 @@ dialog.settingsListDialog{width:min(1260px,calc(100% - 24px));height:calc(94dvh 
 </style>
 <section id="cloudGate" class="panel" style="max-width:540px;margin-inline:auto" hidden aria-live="polite"></section>
 <main id="appMain" hidden>
-<p id="localCloudLink" class="notice" hidden>זו הגרסה המקומית. <a href="https://laliweisz.github.io/maazan/" target="_blank" rel="noopener">התחברות למאזן בענן</a></p>
+<div id="localCloudLink" class="notice" hidden><button type="button" id="openLocalLogin" class="primary">פתיחת מאזן עם Google</button></div>
 <div id="cloudToolbar" class="row" hidden><span id="cloudStatus" class="muted" role="status"></span><button id="cloudMigrate" hidden>העברת נתונים מהדפדפן</button><button id="cloudRefresh">רענון מהענן</button><button id="cloudSignOut">התנתקות</button></div>
 <div class="row"><h1>הוצאות ואשראי</h1><button class="toolbarButton" id="settings"><span aria-hidden="true">⚙</span> הגדרת סוגי הוצאות</button></div>
 <p class="subtitle muted">מאזן חודשי של הכנסות והוצאות לפי קטגוריות</p>
@@ -92,11 +92,12 @@ const categories = [
 ];
 const byId = id => document.getElementById(id);
 const storageKey = 'maazan-v1';
-const cloudMode=location.protocol==='https:';
-const cloudOwner='96915a20-50bd-46aa-aa57-77110e31a475';
-const cloudURL='https://iffdrwmteevfmnijdfqa.supabase.co';
-const cloudKey='sb_publishable_ufBHJnz9cVDjURcBfJ0ryg_0d8pl4u3';
-let cloud, cloudRevision, cloudBusy=false, cloudStale=false;
+const localPage=location.protocol==='file:';
+let cloudMode=!localPage && location.protocol==='https:';
+const driveClientId='170950573531-ef1fm5nndjhvncooqjog76f2uovnko4p.apps.googleusercontent.com';
+const driveScope='https://www.googleapis.com/auth/drive.appdata';
+const driveName='maazan-data.json';
+let driveClient,driveToken,driveFile,cloudRevision,cloudBusy=false,cloudStale=false;
 let state = {months:{}, custom:{}};
 if(!cloudMode) try { state = JSON.parse(localStorage.getItem(storageKey)) || state; } catch {}
 const parts = new Intl.DateTimeFormat('en',{timeZone:'Asia/Jerusalem',year:'numeric',month:'numeric'}).formatToParts(new Date());
@@ -138,21 +139,21 @@ async function save(nextState) {
     cloudBusy=true;
     byId('cloudStatus').textContent='שומר בענן…';
     try{
-      const nextRevision=cloudRevision+1;
-      const {data,error}=await cloud.from('maazan_state').update({snapshot:nextState,revision:nextRevision}).eq('owner_id',cloudOwner).eq('revision',cloudRevision).select('revision').maybeSingle();
-      if(error) throw error;
-      if(!data){
+      const current=await findDriveFile();
+      if((current?.version??0)!==cloudRevision || current?.id!==driveFile?.id){
         cloudStale=true;
-        output.textContent='השמירה נעצרה כי הנתונים השתנו במחשב אחר או שההרשאה פגה. סגרי את החלון ורענני מהענן.';
+        output.textContent='הנתונים השתנו במחשב אחר. סגרי את החלון ורענני מדרייב.';
         byId('cloudStatus').textContent=output.textContent;
         return false;
       }
-      cloudRevision=data.revision;
+      driveFile=await writeDriveFile(current,nextState);
+      cloudRevision=driveFile.version;
       state=nextState;
+      byId('cloudMigrate').hidden=true;
       byId('cloudStatus').textContent='נשמר בענן';
       return true;
-    }catch{
-      output.textContent='השמירה בענן נכשלה. הנתונים לא אושרו לשמירה. בדקי את החיבור ונסי שוב.';
+    }catch(error){
+      output.textContent='השמירה בדרייב נכשלה. '+error.message;
       byId('cloudStatus').textContent=output.textContent;
       return false;
     }finally{cloudBusy=false;}
@@ -600,7 +601,7 @@ function reviewCharge(ids,index=0) {
           reader.onerror=()=>reject(new Error('לא ניתן לקרוא את הקבלה.'));
           reader.readAsDataURL(file);
         });
-        partial.receipt=cloudMode?await storeCloudReceipt(file,file.name):{name:file.name,url};
+        partial.receipt={name:file.name,url};
       }
       if(!form.isConnected || !modal.open) return;
       const monthData=structuredClone(state.months[charge.month]||{});
@@ -626,18 +627,6 @@ function reviewCharge(ids,index=0) {
   byId('leavePending').onclick=()=>commit(false);
 }
 function openReceipt(receipt) {
-  if(cloudMode && receipt.path){
-    const tab=window.open('about:blank','_blank');
-    if(!tab){byId('error').textContent='הדפדפן חסם את פתיחת הקבלה בלשונית חדשה.';return;}
-    tab.opener=null;
-    cloud.storage.from('maazan-receipts').download(receipt.path).then(({data,error})=>{
-      if(error || !data){tab.close();const message=byId('error')||byId('cloudStatus');message.textContent='לא ניתן לפתוח את הקבלה בענן.';return;}
-      const url=URL.createObjectURL(data);
-      tab.location.replace(url);
-      setTimeout(()=>URL.revokeObjectURL(url),60000);
-    }).catch(()=>{tab.close();(byId('error')||byId('cloudStatus')).textContent='לא ניתן לפתוח את הקבלה בענן.';});
-    return;
-  }
   const match=/^data:(application\/pdf|image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(receipt.url||'');
   if(!match){byId('error').textContent='לא ניתן לפתוח את הקבלה השמורה.';return;}
   try{
@@ -856,155 +845,135 @@ byId('exportExcel').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 };
 const emptyState=()=>({months:{},custom:{}});
-function gate(content,action) {
+function gate(content) {
   byId('appMain').hidden=true;
   byId('cloudGate').hidden=false;
   byId('cloudGate').innerHTML=content+'<p id="cloudGateError" class="error" role="alert"></p>';
-  const form=byId('cloudGate').querySelector('form');
-  if(form) form.onsubmit=async event=>{
-    event.preventDefault();
-    const button=event.submitter||form.querySelector('button');
-    button.disabled=true;
-    byId('cloudGateError').textContent='';
-    try{await action();}
-    catch(error){if(form.isConnected) byId('cloudGateError').textContent=error.message;}
-    finally{button.disabled=false;}
-  };
 }
-function showCloudLogin() {
+async function driveRequest(path,options={}) {
+  const response=await fetch('https://www.googleapis.com'+path,{...options,headers:{...options.headers,Authorization:'Bearer '+driveToken},signal:AbortSignal.timeout(25000)});
+  if(!response.ok){
+    if(response.status===401) throw new Error('החיבור ל־Google פג. התנתקי והתחברי שוב.');
+    if(response.status===403) throw new Error('הגישה לדרייב נדחתה. בדקי ש־Google Drive API מופעל ושאישרת את ההרשאה.');
+    throw new Error('דרייב החזיר שגיאה ('+response.status+').');
+  }
+  return response;
+}
+async function findDriveFile(){
+  const query=new URLSearchParams({spaces:'appDataFolder',q:"name = '"+driveName+"' and trashed = false",fields:'nextPageToken,files(id,version)'});
+  const data=await (await driveRequest('/drive/v3/files?'+query)).json();
+  if(data.nextPageToken || data.files.length>1) throw new Error('נמצאו כמה עותקים של הנתונים בדרייב. השמירה נעצרה כדי לשמור עליהם.');
+  return data.files[0];
+}
+async function writeDriveFile(file,snapshot){
+  const json=JSON.stringify(snapshot);
+  const mime='application/json';
+  const api='/upload/drive/v3/files';
+  if(file) return (await driveRequest(api+'/'+encodeURIComponent(file.id)+'?uploadType=media&fields=id,version',{method:'PATCH',headers:{'Content-Type':mime},body:json})).json();
+  const boundary='maazan-'+crypto.randomUUID();
+  const metadata=JSON.stringify({name:driveName,parents:['appDataFolder'],mimeType:mime});
+  const body=['--'+boundary,'Content-Type: application/json; charset=UTF-8','',metadata,'--'+boundary,'Content-Type: application/json; charset=UTF-8','',json,'--'+boundary+'--',''].join('\r\n');
+  return (await driveRequest(api+'?uploadType=multipart&fields=id,version',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body})).json();
+}
+async function refreshCloud(){
+  if(cloudBusy || modal.open || !driveToken) return false;
+  cloudBusy=true;
+  try{
+    const file=await findDriveFile();
+    const snapshot=file?await (await driveRequest('/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media')).json():emptyState();
+    if(!snapshot?.months || !snapshot?.custom) throw new Error('קובץ הנתונים בדרייב אינו תקין.');
+    if(file?.version!==(await findDriveFile())?.version) throw new Error('הנתונים השתנו במהלך הקריאה. נסי שוב.');
+    driveFile=file;
+    cloudRevision=file?.version??0;
+    state=snapshot;
+    cloudStale=false;
+    let local=false;
+    try{local=Boolean(localStorage.getItem(storageKey));}catch{}
+    byId('cloudMigrate').hidden=Boolean(file)||!local;
+    render();
+    byId('cloudStatus').textContent='מחובר ל־Google Drive';
+    return true;
+  }finally{cloudBusy=false;}
+}
+async function enterDrive(response){
+  try{
+    if(response.error || !response.access_token || !google.accounts.oauth2.hasGrantedAllScopes(response,driveScope)) throw new Error('הכניסה לא הושלמה או שהגישה לדרייב לא אושרה.');
+    driveToken=response.access_token;
+    if(!await refreshCloud()) throw new Error('לא ניתן לטעון את הנתונים מדרייב.');
+    byId('cloudGate').innerHTML='';
+    byId('cloudGate').hidden=true;
+    byId('cloudToolbar').hidden=false;
+    byId('appMain').hidden=false;
+  }catch(error){driveToken=undefined;byId('cloudGateError').textContent=error.message;}
+  finally{const button=byId('connectDrive');if(button) button.disabled=false;}
+}
+function showDriveLogin(){
   if(modal.open) modal.close();
   modal.innerHTML='';
   byId('dashboard').innerHTML='';
   byId('chargeNotices').innerHTML='';
   state=emptyState();
-  cloudRevision=undefined;
-  gate('<h1>התחברות למאזן</h1><p>הזיני את כתובת המייל של החשבון שלך כדי לקבל קוד חד־פעמי.</p><form><label class="field">אימייל<input type="email" id="cloudEmail" autocomplete="email" required></label><div class="dialogActions"><button class="primary">שליחת קוד למייל</button></div></form>',async()=>{
-    const email=byId('cloudEmail').value.trim();
-    await sendCloudCode(email);
-    showCloudCode(email);
-  });
-}
-async function sendCloudCode(email) {
-  const {error}=await cloud.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
-  if(error){
-    if(error.status===429) throw new Error('נשלחו בקשות רבות מדי. המתיני מעט לפני שליחת קוד נוסף.');
-    throw new Error('לא ניתן לשלוח את הקוד. בדקי שהכתובת תואמת למשתמש ב־Supabase ושמשלוח המייל מוגדר.');
-  }
-}
-function showCloudCode(email) {
-  gate('<h1>הקוד נשלח למייל</h1><p>הזיני את הקוד שנשלח ל־<bdi>'+escapeText(email)+'</bdi>. אם ההודעה לא מגיעה, בדקי גם בתיקיית הספאם.</p><form><label class="field">קוד חד־פעמי<input id="cloudCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label><div class="dialogActions"><button type="button" id="cloudBack">שינוי כתובת מייל</button><button type="button" id="cloudResend">שליחת קוד חדש</button><button class="primary">כניסה למאזן</button></div></form>',async()=>{
-    const {data,error}=await cloud.auth.verifyOtp({email,token:byId('cloudCode').value,type:'email'});
-    if(error || !data.session) throw new Error('הקוד שגוי או שפג תוקפו. נסי שוב או בקשי קוד חדש.');
-    if(data.user?.id!==cloudOwner){
-      await cloud.auth.signOut({scope:'local'});
-      showCloudLogin();
-      byId('cloudGateError').textContent='לחשבון הזה אין גישה למאזן.';
-      return;
-    }
-    await enterCloud();
-  });
-  byId('cloudBack').onclick=showCloudLogin;
-  byId('cloudResend').onclick=async event=>{
-    const button=event.currentTarget;
-    button.disabled=true;
-    try{
-      await sendCloudCode(email);
-      if(button.isConnected){byId('cloudGateError').textContent='נשלח קוד חדש למייל.';byId('cloudCode').value='';byId('cloudCode').focus();}
-    }catch(error){if(button.isConnected) byId('cloudGateError').textContent=error.message;}
-    finally{button.disabled=false;}
+  driveToken=driveFile=cloudRevision=undefined;
+  gate('<h1>התחברות למאזן</h1><p>החיובים והקבלות נשמרים בתיקייה הפרטית של מאזן ב־Google Drive.</p><button id="connectDrive" class="primary">התחברות עם Google</button>');
+  byId('connectDrive').onclick=()=>{
+    byId('connectDrive').disabled=true;
+    byId('cloudGateError').textContent='';
+    try{driveClient.requestAccessToken({prompt:'select_account'});}
+    catch{byId('connectDrive').disabled=false;byId('cloudGateError').textContent='לא ניתן לפתוח את חלון ההתחברות של Google.';}
   };
 }
-async function refreshCloud() {
-  if(cloudBusy || modal.open) return false;
-  cloudBusy=true;
-  try{
-    const {data,error}=await cloud.from('maazan_state').select('snapshot,revision').eq('owner_id',cloudOwner).single();
-    if(error || !data) return false;
-    state=data.snapshot;
-    cloudRevision=data.revision;
-    cloudStale=false;
-    byId('cloudMigrate').hidden=cloudRevision!==0 || !localStorage.getItem(storageKey);
-    render();
-    byId('cloudStatus').textContent='הנתונים מעודכנים מהענן';
-    return true;
-  }catch{return false;}
-  finally{cloudBusy=false;}
-}
-async function enterCloud() {
-  if(!await refreshCloud()){
-    gate('<h1>לא ניתן לטעון את המאזן</h1><p>ודאי שקובץ ההגדרות הורץ ב־Supabase ושיש חיבור לאינטרנט.</p><div class="dialogActions"><button id="cloudRetry">ניסיון נוסף</button><button id="cloudBack">חזרה להתחברות</button></div>');
-    byId('cloudRetry').onclick=enterCloud;
-    byId('cloudBack').onclick=signOutCloud;
-    return;
-  }
-  byId('cloudGate').innerHTML='';
-  byId('cloudGate').hidden=true;
-  byId('cloudToolbar').hidden=false;
-  byId('appMain').hidden=false;
-}
-async function signOutCloud() {
-  if(cloudBusy) return;
-  await cloud.auth.signOut({scope:'local'});
-  showCloudLogin();
-}
-async function storeCloudReceipt(file,name) {
-  const path=cloudOwner+'/'+crypto.randomUUID();
-  const {error}=await cloud.storage.from('maazan-receipts').upload(path,file,{contentType:file.type,upsert:false});
-  if(error) throw new Error('לא ניתן לשמור את הקבלה באחסון הפרטי.');
-  return {name,path};
-}
-async function migrateBrowserData() {
-  if(cloudRevision!==0 || cloudBusy) return;
-  show('העברת נתונים לענן','<p>הפעולה תעתיק את הנתונים שנשמרו בדפדפן בכתובת הזאת, כולל קבלות. העותק המקומי יישאר בדפדפן.</p><button class="primary" id="confirmMigration">העתקה לענן</button>');
+function migrateBrowserData(){
+  if(driveFile || cloudBusy) return;
+  show('העברת נתונים לדרייב','<p>הנתונים שנשמרו בדפדפן בכתובת הזאת יועתקו לדרייב, כולל הקבלות המקומיות.</p><button class="primary" id="confirmMigration">העתקה לדרייב</button>');
   byId('confirmMigration').onclick=async event=>{
     const button=event.currentTarget;
     button.disabled=true;
     try{
-      const local=JSON.parse(localStorage.getItem(storageKey)||'null');
-      if(!local?.months || !local?.custom) throw new Error('לא נמצאו נתונים מקומיים להעברה.');
-      for(const charge of local.charges||[]){
-        if(!charge.receipt?.url) continue;
-        const match=/^data:(application\/pdf|image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(charge.receipt.url);
-        if(!match) throw new Error('קבלה מקומית אינה בפורמט נתמך.');
-        const bytes=Uint8Array.from(atob(match[2]),char=>char.charCodeAt(0));
-        charge.receipt=await storeCloudReceipt(new Blob([bytes],{type:match[1]}),charge.receipt.name);
-      }
-      if(button.isConnected && modal.open && cloudRevision===0 && await save(local)){
-        byId('cloudMigrate').hidden=true;
-        modal.close();
-        render();
-      }
-    }catch(error){if(button.isConnected) byId('error').textContent=error.message;}
+      const snapshot=JSON.parse(localStorage.getItem(storageKey)||'null');
+      if(!snapshot?.months || !snapshot?.custom) throw new Error('לא נמצאו נתונים מקומיים להעברה.');
+      if(await save(snapshot)){byId('cloudMigrate').hidden=true;modal.close();render();}
+    }catch(error){byId('error').textContent=error.message;}
     finally{button.disabled=false;}
   };
 }
-async function startApp() {
-  if(!cloudMode){
-    byId('localCloudLink').hidden=false;
-    byId('appMain').hidden=false;
-    render();
-    return;
-  }
-  gate('<h1>טוען את מסך ההתחברות…</h1>');
+function showLocalDashboard() {
+  cloudMode=false;
+  state=emptyState();
+  try{state=JSON.parse(localStorage.getItem(storageKey))||state;}catch{}
+  byId('cloudGate').hidden=true;
+  byId('cloudToolbar').hidden=true;
+  byId('localCloudLink').hidden=false;
+  byId('openLocalLogin').onclick=()=>window.open('https://laliweisz.github.io/maazan/','_blank','noopener');
+  byId('appMain').hidden=false;
+  render();
+}
+async function openCloudLogin(){
+  gate('<h1>טוען את החיבור ל־Google…</h1>');
   try{
     await new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
+      script.src='https://accounts.google.com/gsi/client';
       script.onload=resolve;
       script.onerror=reject;
       document.head.append(script);
     });
-    cloud=window.supabase.createClient(cloudURL,cloudKey,{auth:{persistSession:false,detectSessionInUrl:false}});
-    cloud.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT') showCloudLogin();});
-    byId('cloudSignOut').onclick=signOutCloud;
+    driveClient=google.accounts.oauth2.initTokenClient({
+      client_id:driveClientId,scope:driveScope,include_granted_scopes:false,callback:enterDrive,
+      error_callback:()=>{
+        byId('connectDrive').disabled=false;
+        byId('cloudGateError').textContent='חלון ההתחברות נסגר או נחסם. אפשרי חלונות קופצים ונסי שוב.';
+      }
+    });
+    byId('cloudSignOut').onclick=()=>{if(!cloudBusy) showDriveLogin();};
     byId('cloudMigrate').onclick=migrateBrowserData;
     byId('cloudRefresh').onclick=async()=>{
-      if(!await refreshCloud()) byId('cloudStatus').textContent='לא ניתן לרענן מהענן כעת.';
+      try{if(!await refreshCloud()) byId('cloudStatus').textContent='סגרי חלונות פתוחים לפני הרענון.';}
+      catch(error){byId('cloudStatus').textContent=error.message;}
     };
-    window.addEventListener('focus',()=>{if(cloudRevision!==undefined) refreshCloud();});
-    showCloudLogin();
+    showDriveLogin();
   }catch{gate('<h1>מסך ההתחברות לא נטען</h1><p>בדקי את החיבור לאינטרנט ורענני את הדף.</p>');}
 }
-startApp();
+if(cloudMode) openCloudLogin();
+else showLocalDashboard();
 </script>
 </html>
