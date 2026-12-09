@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://iffdrwmteevfmnijdfqa.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://iffdrwmteevfmnijdfqa.supabase.co; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
 :root{font:400 16px/1.5 "Segoe UI",system-ui,sans-serif;color:#183631;background:#f5f7f3;--muted:#516760;--line:#dce6df;--green:#205b4b}
@@ -59,6 +59,7 @@ dialog.settingsListDialog{width:min(1260px,calc(100% - 24px));height:calc(94dvh 
 </style>
 <section id="cloudGate" class="panel" style="max-width:540px;margin-inline:auto" hidden aria-live="polite"></section>
 <main id="appMain" hidden>
+<p id="localCloudLink" class="notice" hidden>זו הגרסה המקומית. <a href="https://laliweisz.github.io/maazan/" target="_blank" rel="noopener">התחברות למאזן בענן</a></p>
 <div id="cloudToolbar" class="row" hidden><span id="cloudStatus" class="muted" role="status"></span><button id="cloudMigrate" hidden>העברת נתונים מהדפדפן</button><button id="cloudRefresh">רענון מהענן</button><button id="cloudSignOut">התנתקות</button></div>
 <div class="row"><h1>הוצאות ואשראי</h1><button class="toolbarButton" id="settings"><span aria-hidden="true">⚙</span> הגדרת סוגי הוצאות</button></div>
 <p class="subtitle muted">מאזן חודשי של הכנסות והוצאות לפי קטגוריות</p>
@@ -877,37 +878,41 @@ function showCloudLogin() {
   byId('chargeNotices').innerHTML='';
   state=emptyState();
   cloudRevision=undefined;
-  gate('<h1>התחברות למאזן</h1><form><label class="field">אימייל<input type="email" id="cloudEmail" autocomplete="username" required></label><label class="field">סיסמה<input type="password" id="cloudPassword" autocomplete="current-password" required></label><div class="dialogActions"><button class="primary">התחברות</button></div></form>',async()=>{
-    const {data,error}=await cloud.auth.signInWithPassword({email:byId('cloudEmail').value,password:byId('cloudPassword').value});
-    if(error) throw new Error('ההתחברות נכשלה. בדקי את האימייל והסיסמה.');
-    if(data.user?.id!==cloudOwner){
-      await cloud.auth.signOut({scope:'local'});
-      throw new Error('לחשבון הזה אין גישה למאזן.');
-    }
-    await prepareMfa();
+  gate('<h1>התחברות למאזן</h1><p>הזיני את כתובת המייל של החשבון שלך כדי לקבל קוד חד־פעמי.</p><form><label class="field">אימייל<input type="email" id="cloudEmail" autocomplete="email" required></label><div class="dialogActions"><button class="primary">שליחת קוד למייל</button></div></form>',async()=>{
+    const email=byId('cloudEmail').value.trim();
+    await sendCloudCode(email);
+    showCloudCode(email);
   });
 }
-async function prepareMfa() {
-  const {data,error}=await cloud.auth.mfa.listFactors();
-  if(error) throw new Error('לא ניתן לבדוק את הגדרת האימות הדו־שלבי.');
-  let factor=data.totp.find(item=>item.status==='verified');
-  let setup='';
-  if(!factor){
-    for(const pending of data.all.filter(item=>item.factor_type==='totp' && item.status==='unverified')){
-      const result=await cloud.auth.mfa.unenroll({factorId:pending.id});
-      if(result.error) throw new Error('לא ניתן לאפס ניסיון הגדרת אימות קודם.');
-    }
-    const enrolled=await cloud.auth.mfa.enroll({factorType:'totp',friendlyName:'מאזן'});
-    if(enrolled.error) throw new Error('לא ניתן להתחיל בהגדרת אפליקציית האימות.');
-    factor=enrolled.data;
-    setup='<p>הוסיפי חשבון באפליקציית האימות באמצעות המפתח הבא ושמרי אותו במקום פרטי לשחזור.</p><p><code dir="ltr">'+escapeText(factor.totp.secret)+'</code></p>';
+async function sendCloudCode(email) {
+  const {error}=await cloud.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
+  if(error){
+    if(error.status===429) throw new Error('נשלחו בקשות רבות מדי. המתיני מעט לפני שליחת קוד נוסף.');
+    throw new Error('לא ניתן לשלוח את הקוד. בדקי שהכתובת תואמת למשתמש ב־Supabase ושמשלוח המייל מוגדר.');
   }
-  gate('<h1>אימות דו־שלבי</h1>'+setup+'<form><label class="field">קוד מאפליקציית האימות<input id="cloudCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><div class="dialogActions"><button type="button" id="cloudBack">חזרה להתחברות</button><button class="primary">אימות והמשך</button></div></form>',async()=>{
-    const result=await cloud.auth.mfa.challengeAndVerify({factorId:factor.id,code:byId('cloudCode').value});
-    if(result.error) throw new Error('הקוד שגוי או שפג תוקפו. נסי קוד חדש.');
+}
+function showCloudCode(email) {
+  gate('<h1>הקוד נשלח למייל</h1><p>הזיני את הקוד שנשלח ל־<bdi>'+escapeText(email)+'</bdi>. אם ההודעה לא מגיעה, בדקי גם בתיקיית הספאם.</p><form><label class="field">קוד חד־פעמי<input id="cloudCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label><div class="dialogActions"><button type="button" id="cloudBack">שינוי כתובת מייל</button><button type="button" id="cloudResend">שליחת קוד חדש</button><button class="primary">כניסה למאזן</button></div></form>',async()=>{
+    const {data,error}=await cloud.auth.verifyOtp({email,token:byId('cloudCode').value,type:'email'});
+    if(error || !data.session) throw new Error('הקוד שגוי או שפג תוקפו. נסי שוב או בקשי קוד חדש.');
+    if(data.user?.id!==cloudOwner){
+      await cloud.auth.signOut({scope:'local'});
+      showCloudLogin();
+      byId('cloudGateError').textContent='לחשבון הזה אין גישה למאזן.';
+      return;
+    }
     await enterCloud();
   });
-  byId('cloudBack').onclick=signOutCloud;
+  byId('cloudBack').onclick=showCloudLogin;
+  byId('cloudResend').onclick=async event=>{
+    const button=event.currentTarget;
+    button.disabled=true;
+    try{
+      await sendCloudCode(email);
+      if(button.isConnected){byId('cloudGateError').textContent='נשלח קוד חדש למייל.';byId('cloudCode').value='';byId('cloudCode').focus();}
+    }catch(error){if(button.isConnected) byId('cloudGateError').textContent=error.message;}
+    finally{button.disabled=false;}
+  };
 }
 async function refreshCloud() {
   if(cloudBusy || modal.open) return false;
@@ -926,8 +931,7 @@ async function refreshCloud() {
   finally{cloudBusy=false;}
 }
 async function enterCloud() {
-  const result=await cloud.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(result.error || result.data.currentLevel!=='aal2' || !await refreshCloud()){
+  if(!await refreshCloud()){
     gate('<h1>לא ניתן לטעון את המאזן</h1><p>ודאי שקובץ ההגדרות הורץ ב־Supabase ושיש חיבור לאינטרנט.</p><div class="dialogActions"><button id="cloudRetry">ניסיון נוסף</button><button id="cloudBack">חזרה להתחברות</button></div>');
     byId('cloudRetry').onclick=enterCloud;
     byId('cloudBack').onclick=signOutCloud;
@@ -976,6 +980,7 @@ async function migrateBrowserData() {
 }
 async function startApp() {
   if(!cloudMode){
+    byId('localCloudLink').hidden=false;
     byId('appMain').hidden=false;
     render();
     return;
@@ -984,7 +989,7 @@ async function startApp() {
   try{
     await new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';
+      script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
       script.onload=resolve;
       script.onerror=reject;
       document.head.append(script);
