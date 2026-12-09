@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src data: blob:; connect-src https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
 .filePicker{display:grid;justify-items:center;gap:8px;padding:22px;border:1px dashed #8eb8a6;border-radius:16px;background:#eff7f2;cursor:pointer;text-align:center}.filePicker:focus-within{outline:2px solid var(--green)}.filePicker input{position:absolute;width:1px!important;height:1px;opacity:0}.filePicker strong{color:#205b4b}.uploadedFiles ul li{background:#f4f8f5;border:1px solid #e1ebe3;border-radius:12px;margin:6px 0;padding:7px 10px}.uploadedFiles .fileLink{text-decoration:none}.uploadedFiles .fileLink:hover{text-decoration:underline}
@@ -135,7 +135,8 @@ const iconPaths = [
   'M3 9h18v4H3z M5 13v7h14v-7 M12 9v11 M12 9H8a2.5 2.5 0 1 1 2-4z M12 9h4a2.5 2.5 0 1 0-2-4z'
 ];
 const icon = i => '<span class="icon" aria-hidden="true" style="background:'+categories[i][2]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+iconPaths[i]+'"/></svg></span>';
-const items = i => state.custom[i] || categories[i][3];
+const bundledExpenseLists = {"0":["משכורת","הכנסה נוספת","כולל שמואל","כולל ערב שמואל","דתות","ביטוח לאומי ילדים","ביטוח לאומי אלרגיות","מתנות"],"1":["דלק","מוסך ותיקונים לרכב","חניונים ופנגו ודוחות","אוטובוס"],"2":["משכנתא","ארנונה","חשמל","מים"],"3":["משנת יוסף","אושר עד או שערי רווחה","השלמות במכולת","עופות","פירות וירקות","אייס קפה","פיצות","מסעדות","מאפיות","פיצוחים"],"4":["חוגים","ביגוד","פינוקים לילדים","שכר לימוד חיידר מוישי","צהרונים","מעון או מטפלת","קיטנות או דברים חריגים"],"5":["ביגוד ללי","ביגוד שמואל","התעמלות"],"6":["ביטוח חיים מגדל","ביטוח דירה ליברה","ביטוח רכב הפניקס וליברה","ביטוח לאומי שמואל","קופת חולים מאוחדת","קופת חולים מכבי"],"7":["אינטרנט","טלפון","נטפרי","תרופות"],"8":["טמבור","דברים שונים לבית","קניות ברשת","קניות חריגות","משיכת מזומנים"],"9":["השקעה פסגות ילדים","קרן השתלמות מגדל"],"10":["מעשרות להורים","ערבים","תרומות שונות","מעשרות לגמח זכרון שמואל","מעשרות להשקעה בפסגות","גמח נר דוד"]};
+const items = i => state.custom[i] || bundledExpenseLists[i] || categories[i][3];
 const periodMonths = () => annual ? Array.from({length:rangeLength},(_,i)=>selected-rangeLength+1+i) : [selected];
 const numericMonth = index => String(index%12+1).padStart(2,'0')+'/'+Math.floor(index/12);
 const values = (month,i) => state.months[month]?.[i] || {};
@@ -899,7 +900,7 @@ function parseHouseholdSheet(rows,index,name){
     [20,item=>/מעשר|תרומ|גמ[״"׳']?ח/.test(item)?10:9]
   ];
   const entries=new Map();
-  for(const row of rows.slice(header+1,header+17)){
+  for(const row of rows.slice(header+1,header+18)){
     for(const [column,classify] of mappings){
       const item=row[column]?.trim();
       const value=row[column+2]?.trim();
@@ -991,17 +992,83 @@ function wizard(month,i=0,draft=structuredClone(state.months[month]||{})) {
 function settings() {
   show('הגדרת רשימות הוצאות','<div class="settingsColumns"><nav class="settingsCategories" aria-label="קטגוריות">'+categories.map(([name],i)=>'<button type="button" data-settings-category="'+i+'" aria-pressed="false">'+icon(i)+'<span>'+name+'</span></button>').join('')+'</nav><section id="settingsItems" aria-labelledby="settingsCategoryTitle"></section></div>','settingsDialog settingsListDialog');
   modal.querySelectorAll('[data-settings-category]').forEach(button=>button.onclick=()=>renderSettingsItems(Number(button.dataset.settingsCategory)));
+  modal.querySelector('.dialogHead').insertAdjacentHTML('afterend','<div class="chargeTools"><button type="button" id="embedExpenseLists">הורדת index.html עם רשימות הסעיפים</button></div>');
+  byId('embedExpenseLists').onclick=exportEmbeddedLists;
   renderSettingsItems(0);
+}
+function embedListsInSource(source,lists){
+  const marker=/^const bundledExpenseLists = .*;\r?$/m;
+  if(!marker.test(source)) throw new Error('יש לבחור את קובץ index.html המעודכן של מאזן.');
+  const json=JSON.stringify(lists).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  return source.replace(marker,()=> 'const bundledExpenseLists = '+json+';');
+}
+function exportEmbeddedLists(){
+  const lists=Object.fromEntries(categories.map((_,index)=>[index,[...items(index)]]));
+  show('הטמעת רשימות סעיפים בקובץ האתר','<p>ההורדה כוללת קוד ושמות סעיפים בלבד. במאגר GitHub ציבורי, שמות הסעיפים יהיו גלויים לכל מי שיפתח את הקוד.</p><form id="embedForm">'+(localPage?filePickerMarkup('.html,.htm'):'')+'<div class="dialogActions"><button type="button" id="embedBack">חזרה</button><button class="primary" id="embedDownload">הורדת index.html</button></div></form>');
+  if(localPage) bindFilePicker();
+  byId('embedBack').onclick=settings;
+  const form=byId('embedForm');
+  const button=byId('embedDownload');
+  bindFormAction(form,button,async()=>{
+    button.disabled=true;
+    const done=beginBusy('מכין את קובץ האתר…');
+    try{
+      let source;
+      if(localPage) source=await byId('statementFile').files[0].text();
+      else{
+        const response=await fetch(location.pathname,{cache:'no-store'});
+        if(!response.ok) throw new Error('לא ניתן היה לקרוא את קובץ האתר.');
+        source=await response.text();
+      }
+      if(!form.isConnected || !modal.open) return;
+      const output=embedListsInSource(source,lists);
+      const url=URL.createObjectURL(new Blob([output],{type:'text/html;charset=utf-8'}));
+      const link=document.createElement('a');
+      link.href=url;
+      link.download='index.html';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }catch(error){if(form.isConnected) byId('error').textContent=error.message;}
+    finally{done();button.disabled=false;}
+  });
 }
 function renderSettingsItems(i) {
   byId('error').textContent='';
   modal.querySelectorAll('[data-settings-category]').forEach(button=>button.setAttribute('aria-pressed',Number(button.dataset.settingsCategory)===i));
-  byId('settingsItems').innerHTML='<h3 id="settingsCategoryTitle">'+categories[i][0]+'</h3><p class="muted">הרשימה משמשת להזנה בכל חודש. סכומים שהוזנו בעבר נשמרים.</p>'+items(i).map((name,index)=>'<div class="detail"><span>'+escapeText(name)+'</span><button data-remove="'+index+'">הסרה</button></div>').join('')+newItemMarkup;
+  byId('settingsItems').innerHTML='<h3 id="settingsCategoryTitle">'+categories[i][0]+'</h3><p class="muted">שינוי שם מעדכן גם חיובים וסכומים ששויכו לסעיף.</p>'+items(i).map((name,index)=>'<div class="detail"><span>'+escapeText(name)+'</span><div class="actions"><button data-rename="'+index+'">עריכת שם</button><button data-remove="'+index+'">הסרה</button></div></div>').join('')+newItemMarkup;
+  modal.querySelectorAll('[data-rename]').forEach(button=>button.onclick=()=>renameExpense(i,items(i)[Number(button.dataset.rename)]));
   modal.querySelectorAll('[data-remove]').forEach(button=>button.onclick=async ()=>{
     if (await save({...state,custom:{...state.custom,[i]:items(i).filter((_,index)=>index!==Number(button.dataset.remove))}})) renderSettingsItems(i);
   });
   bindNewItem();
   addForm(i,()=>{renderSettingsItems(i);byId('newItem').focus();});
+}
+function renameExpense(i,oldName){
+  show('עריכת שם סעיף','<form id="renameForm"><label class="field">שם סעיף<input id="renameName" maxlength="80" required value="'+escapeText(oldName)+'"></label><div class="dialogActions"><button type="button" id="renameBack">ביטול</button><button id="renameSave" class="primary">שמירת שם</button></div></form>');
+  const back=()=>{settings();renderSettingsItems(i);};
+  byId('renameBack').onclick=back;
+  bindFormAction(byId('renameForm'),byId('renameSave'),async()=>{
+    const name=byId('renameName').value.trim();
+    if(!name){byId('error').textContent='יש להזין שם סעיף.';return;}
+    if(name===oldName){back();return;}
+    if(items(i).includes(name)||Object.values(state.months).some(month=>Object.hasOwn(month[i]||{},name))||allCharges().some(charge=>charge.category===i && charge.item===name)){
+      byId('error').textContent='השם כבר משויך לסעיף באותה קטגוריה.';
+      return;
+    }
+    const months={...state.months};
+    for(const [month,sections] of Object.entries(months)){
+      if(!Object.hasOwn(sections[i]||{},oldName)) continue;
+      const amounts={...sections[i],[name]:sections[i][oldName]};
+      delete amounts[oldName];
+      months[month]={...sections,[i]:amounts};
+    }
+    const charges=allCharges().map(charge=>charge.category===i && charge.item===oldName?{...charge,item:name}:charge);
+    const custom={...state.custom,[i]:items(i).map(item=>item===oldName?name:item)};
+    const button=byId('renameSave');
+    button.disabled=true;
+    try{if(await save({...state,months,charges,custom})){render();back();}}
+    finally{button.disabled=false;}
+  });
 }
 byId('settings').onclick=()=>settings();
 byId('edit').onclick=()=>entryMenu(selected,credit ? 1 : 0);
