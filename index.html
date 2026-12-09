@@ -5,7 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src data: blob:; connect-src https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
-dialog.settingsDialog.chargeDetailDialog{width:min(1120px,calc(100% - 24px));min-height:min(640px,80dvh);max-height:96dvh}
+dialog.settingsDialog.chargeDetailDialog{width:calc(96vw / var(--interface-scale));max-width:calc(96vw / var(--interface-scale));height:calc(94dvh / var(--interface-scale));max-height:calc(94dvh / var(--interface-scale));padding:clamp(20px,3vw,50px)}
+.busyIndicator{position:fixed;inset-inline-start:50%;inset-block-end:24px;transform:translateX(50%);z-index:1000;display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#183631;box-shadow:0 3px 16px #172d2630;pointer-events:none}.busyIndicator[hidden],body:has(dialog[open])>#pageBusy{display:none}.busySpinner{width:20px;height:20px;border:3px solid #dceee8;border-top-color:var(--green);border-radius:50%;animation:busySpin .7s linear infinite}@keyframes busySpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.busySpinner{animation-duration:1.8s}}
 :root{font:400 16px/1.5 "Segoe UI",system-ui,sans-serif;color:#183631;background:#f5f7f3;--muted:#516760;--line:#dce6df;--green:#205b4b}
 *{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible{outline:3px solid #799e91;outline-offset:3px}
 header{background:#fff;border-bottom:1px solid var(--line)}.top,main{max-width:1040px;margin:auto;padding:20px 24px}.top,.row,.actions{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:bold}.mark{background:var(--green);color:#fff;border-radius:12px;padding:8px 11px}
@@ -58,6 +59,7 @@ dialog.entryDialog{width:min(1120px,calc(100% - 20px));max-height:96dvh}.entryDi
 dialog.settingsListDialog{width:min(1260px,calc(100% - 24px));height:calc(94dvh / var(--interface-scale));max-height:calc(94dvh / var(--interface-scale))}
 .settingsListDialog[open]{display:flex;flex-direction:column}.settingsListDialog .settingsColumns{flex:1;min-height:0;align-items:stretch}.settingsListDialog .settingsCategories{grid-auto-rows:minmax(42px,1fr);overflow-y:auto}.settingsListDialog .settingsCategories button{font-size:clamp(16px,2vw,21px);gap:10px;padding-block:5px}.settingsListDialog .settingsCategories .icon{width:34px;height:34px}.settingsListDialog #settingsItems{overflow-y:auto}.settingsListDialog #error:empty{display:none}
 </style>
+<div id="pageBusy" class="busyIndicator" role="status" hidden><span class="busySpinner" aria-hidden="true"></span><span class="busyLabel"></span></div>
 <section id="cloudGate" class="panel" style="max-width:540px;margin-inline:auto" hidden aria-live="polite"></section>
 <main id="appMain" hidden>
 <div id="localCloudLink" class="notice" hidden><button type="button" id="openLocalLogin" class="primary">פתיחת מאזן עם Google</button></div>
@@ -130,7 +132,28 @@ const periodMonths = () => annual ? Array.from({length:rangeLength},(_,i)=>selec
 const numericMonth = index => String(index%12+1).padStart(2,'0')+'/'+Math.floor(index/12);
 const values = (month,i) => state.months[month]?.[i] || {};
 const total = list => list.reduce((sum,amount)=>sum+amount,0);
-async function save(nextState,reapply) {
+const busyMessages=new Map();
+function syncBusyIndicators(){
+  const message=busyMessages.values().next().value;
+  for(const id of ['pageBusy','dialogBusy']){
+    const indicator=byId(id);
+    if(!indicator) continue;
+    indicator.hidden=!message;
+    indicator.querySelector('.busyLabel').textContent=message||'';
+  }
+}
+function beginBusy(message){
+  const operation=Symbol();
+  busyMessages.set(operation,message);
+  syncBusyIndicators();
+  return ()=>{busyMessages.delete(operation);syncBusyIndicators();};
+}
+async function save(nextState,reapply){
+  const done=beginBusy('שומר שינויים…');
+  try{return await persistState(nextState,reapply);}
+  finally{done();}
+}
+async function persistState(nextState,reapply) {
   if(cloudMode){
     const output=byId('error')||byId('cloudStatus');
     if(cloudBusy || (cloudStale && !reapply) || cloudRevision===undefined){
@@ -293,7 +316,8 @@ function bindCarousel(root,{onActivate,onChange,onSettled,loop=false,initial=0})
 }
 function show(title,content,dialogClass='') {
   modal.className=dialogClass;
-  modal.innerHTML = '<div class="row dialogHead"><h2 id="dialogTitle">'+title+'</h2><button id="close" aria-label="סגירה">✕</button></div>'+content+'<p id="error" class="error" role="alert"></p>';
+  modal.innerHTML = '<div class="row dialogHead"><h2 id="dialogTitle">'+title+'</h2><button id="close" aria-label="סגירה">✕</button></div>'+content+'<p id="error" class="error" role="alert"></p><div id="dialogBusy" class="busyIndicator" role="status" hidden><span class="busySpinner" aria-hidden="true"></span><span class="busyLabel"></span></div>';
+  syncBusyIndicators();
   byId('close').onclick=()=>modal.close();
   if (!modal.open) modal.showModal();
 }
@@ -611,6 +635,7 @@ function reviewCharge(ids,index=0) {
     const pendingButton=byId('leavePending');
     pendingButton.disabled=true;
     saveButton.disabled=true;
+    const done=beginBusy(index+1<ids.length?'שומר ועובר לחיוב הבא…':'שומר את החיוב…');
     try{
       if(file){
         if(file.size>2*1024*1024 || !['application/pdf','image/png','image/jpeg','image/webp'].includes(file.type)) throw new Error('יש לבחור קובץ PDF או תמונה בגודל של עד 2 MB.');
@@ -630,7 +655,7 @@ function reviewCharge(ids,index=0) {
       if(index+1<ids.length) reviewCharge(ids,index+1);
       else modal.close();
     }catch(error){if(form.isConnected) byId('error').textContent=error.message;}
-    finally{pendingButton.disabled=false;saveButton.disabled=!selectedItem;}
+    finally{done();pendingButton.disabled=false;saveButton.disabled=!selectedItem;}
   }
   bindFormAction(form,saveButton,()=>{if(selectedItem) return commit(true);});
   byId('leavePending').onclick=()=>commit(false);
@@ -719,8 +744,9 @@ function addForm(i,after,before=()=>true) {
     if (items(i).includes(name)) { byId('error').textContent='השם כבר קיים ברשימה.'; return; }
     const nextState={...state,custom:{...state.custom,[i]:[...items(i),name]}};
     button.disabled=true;
+    const done=beginBusy('מוסיף סעיף חדש…');
     try{if(await save(nextState) && form.isConnected) after(name);}
-    finally{button.disabled=false;}
+    finally{done();button.disabled=false;}
   });
 }
 const addMarkup='<form class="add" id="addItem" hidden><input id="itemName" aria-label="שם הסעיף החדש" placeholder="שם סעיף חדש" maxlength="80" required><button>הוספת סעיף</button></form>';
@@ -920,6 +946,7 @@ async function writeDriveFile(file,snapshot){
 async function refreshCloud(){
   if(cloudBusy || modal.open || !driveToken) return false;
   cloudBusy=true;
+  const done=beginBusy('טוען נתונים מדרייב…');
   try{
     const file=await findDriveFile();
     const snapshot=file?await (await driveRequest('/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media')).json():emptyState();
@@ -935,7 +962,7 @@ async function refreshCloud(){
     render();
     byId('cloudStatus').textContent='מחובר ל־Google Drive';
     return true;
-  }finally{cloudBusy=false;}
+  }finally{cloudBusy=false;done();}
 }
 const driveSessionKey='maazan-drive-session';
 async function enterDrive(response,restoring=false){
