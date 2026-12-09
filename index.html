@@ -992,9 +992,25 @@ function wizard(month,i=0,draft=structuredClone(state.months[month]||{})) {
 function settings() {
   show('הגדרת רשימות הוצאות','<div class="settingsColumns"><nav class="settingsCategories" aria-label="קטגוריות">'+categories.map(([name],i)=>'<button type="button" data-settings-category="'+i+'" aria-pressed="false">'+icon(i)+'<span>'+name+'</span></button>').join('')+'</nav><section id="settingsItems" aria-labelledby="settingsCategoryTitle"></section></div>','settingsDialog settingsListDialog');
   modal.querySelectorAll('[data-settings-category]').forEach(button=>button.onclick=()=>renderSettingsItems(Number(button.dataset.settingsCategory)));
-  modal.querySelector('.dialogHead').insertAdjacentHTML('afterend','<div class="chargeTools"><button type="button" id="embedExpenseLists">הורדת index.html עם רשימות הסעיפים</button></div>');
+  const hasEmbeddedLists=cloudMode && Object.keys(bundledExpenseLists).length>0;
+  modal.querySelector('.dialogHead').insertAdjacentHTML('afterend','<div class="chargeTools actions"><button type="button" id="embedExpenseLists">הורדת index.html עם רשימות הסעיפים</button>'+(hasEmbeddedLists?'<button type="button" id="applyEmbeddedLists" class="primary">עדכון הרשימות בדרייב מהקובץ</button>':'')+'</div>');
   byId('embedExpenseLists').onclick=exportEmbeddedLists;
+  if(hasEmbeddedLists) byId('applyEmbeddedLists').onclick=applyEmbeddedLists;
   renderSettingsItems(0);
+}
+function applyEmbeddedLists(){
+  show('עדכון רשימות בדרייב','<p>הרשימות שמוטמעות בקובץ האתר יחליפו את רשימות הבחירה ששמורות בדרייב. חיובים וסכומים שכבר הוזנו יישארו משויכים לסעיפים המקוריים שלהם.</p><div class="dialogActions"><button type="button" id="listsCancel">ביטול</button><button type="button" id="listsConfirm" class="primary">עדכון רשימות</button></div>');
+  byId('listsCancel').onclick=settings;
+  byId('listsConfirm').onclick=async event=>{
+    const button=event.currentTarget;
+    button.disabled=true;
+    try{
+      if(await save({...state,custom:{...state.custom,...bundledExpenseLists}})){
+        settings();
+        byId('cloudStatus').textContent='רשימות הסעיפים עודכנו בדרייב';
+      }
+    }finally{button.disabled=false;}
+  };
 }
 function embedListsInSource(source,lists){
   const marker=/^const bundledExpenseLists = .*;\r?$/m;
