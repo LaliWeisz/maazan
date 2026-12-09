@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://iffdrwmteevfmnijdfqa.supabase.co; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
 :root{font:400 16px/1.5 "Segoe UI",system-ui,sans-serif;color:#183631;background:#f5f7f3;--muted:#516760;--line:#dce6df;--green:#205b4b}
@@ -47,6 +48,7 @@ main{max-width:none}main>:not(#dashboard),#dashboard>.summary,#dashboard>.panel{
 .viewToolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}.viewToolbar .viewSwitch{margin:0}#exportExcel{background:#faf8ee;font-weight:700;box-shadow:0 2px 4px #27241826}
 .uploadedFiles{margin:10px 0 0}.uploadedFiles h3{font-size:16px;margin:0 0 5px}.uploadedFiles ul{list-style:none;margin:0;padding:0;max-height:140px;overflow-y:auto}.uploadedFiles li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.uploadedFiles li span:first-child{overflow-wrap:anywhere;min-width:0}.fileStatus{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border-radius:999px;padding:3px 9px;font-size:13px;font-weight:600}.fileStatus::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.statusNew{background:#fce9e7;color:#922c32}.statusProgress{background:#fff0da;color:#8a490b}.statusComplete{background:#e3f2e7;color:#23633a}
 .uploadedFiles .fileLink{padding:3px 6px;border:0;border-radius:6px;background:transparent;text-align:start;color:#205b4b;text-decoration:underline;overflow-wrap:anywhere;min-width:0}.fileReviewOptions{display:grid;gap:8px}.fileReviewOptions button{display:flex;justify-content:space-between;gap:10px;text-align:start;border-radius:12px}.fileReviewOptions span{overflow-wrap:anywhere}.fileReviewOptions small{flex:none}
+#cloudToolbar[hidden]{display:none}#cloudGate{padding:24px}#cloudGate input{width:min(68%,320px)}#cloudGate h1{font-size:32px}
 select{font:inherit;color:inherit;background:#fff;border:1px solid #a9bcb2;border-radius:8px;padding:8px;min-width:0}.rangeFields{display:flex;gap:8px;flex-wrap:wrap}.chargeForm .field input,.chargeForm .field select{width:min(60%,270px)}.chargeForm input[type=file]{width:100%}.chargeCard{padding:14px;border-radius:16px;background:#f5f7f3}.chargeCard strong{display:block;font-size:20px}
 .chargeHeading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:20px;font-weight:700}.chargeHeading b{white-space:nowrap}.notice{margin-top:14px;padding:10px 14px;border:1px solid #dac593;border-radius:14px;background:#fff5dc}.categoryChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:9px;margin:14px 0}.categoryChoices button{display:grid;justify-items:center;align-content:start;gap:4px;padding:3px;border:0;background:transparent;text-align:center;font-size:13px}.categoryChoices .icon{width:45px;height:45px;border-radius:50%;margin:0}.categoryChoices [aria-pressed=true] .icon{outline:2px solid var(--green);outline-offset:2px}.chargeForm textarea{font:inherit;color:inherit;width:65%;min-height:56px;border:1px solid #a9bcb2;border-radius:8px;padding:8px}.chargeForm .field input[type=checkbox]{width:auto}.chargeForm .field input[type=file]{width:min(65%,270px)}.chargeTools{margin:10px 0}
 .add[hidden]{display:none}.newItemButton{margin-top:12px}
@@ -55,7 +57,9 @@ dialog.entryDialog{width:min(1120px,calc(100% - 20px));max-height:96dvh}.entryDi
 dialog.settingsListDialog{width:min(1260px,calc(100% - 24px));height:calc(94dvh / var(--interface-scale));max-height:calc(94dvh / var(--interface-scale))}
 .settingsListDialog[open]{display:flex;flex-direction:column}.settingsListDialog .settingsColumns{flex:1;min-height:0;align-items:stretch}.settingsListDialog .settingsCategories{grid-auto-rows:minmax(42px,1fr);overflow-y:auto}.settingsListDialog .settingsCategories button{font-size:clamp(16px,2vw,21px);gap:10px;padding-block:5px}.settingsListDialog .settingsCategories .icon{width:34px;height:34px}.settingsListDialog #settingsItems{overflow-y:auto}.settingsListDialog #error:empty{display:none}
 </style>
-<main>
+<section id="cloudGate" class="panel" style="max-width:540px;margin-inline:auto" hidden aria-live="polite"></section>
+<main id="appMain" hidden>
+<div id="cloudToolbar" class="row" hidden><span id="cloudStatus" class="muted" role="status"></span><button id="cloudMigrate" hidden>העברת נתונים מהדפדפן</button><button id="cloudRefresh">רענון מהענן</button><button id="cloudSignOut">התנתקות</button></div>
 <div class="row"><h1>הוצאות ואשראי</h1><button class="toolbarButton" id="settings"><span aria-hidden="true">⚙</span> הגדרת סוגי הוצאות</button></div>
 <p class="subtitle muted">מאזן חודשי של הכנסות והוצאות לפי קטגוריות</p>
 <div class="viewToolbar"><div class="viewSwitch" aria-label="סוג תצוגה"><button id="monthly">מאזן חודשי</button><button id="credit">פירוט אשראי</button></div><button id="exportExcel">ייצוא נתונים לאקסל</button></div>
@@ -87,8 +91,13 @@ const categories = [
 ];
 const byId = id => document.getElementById(id);
 const storageKey = 'maazan-v1';
+const cloudMode=location.protocol==='https:';
+const cloudOwner='96915a20-50bd-46aa-aa57-77110e31a475';
+const cloudURL='https://iffdrwmteevfmnijdfqa.supabase.co';
+const cloudKey='sb_publishable_ufBHJnz9cVDjURcBfJ0ryg_0d8pl4u3';
+let cloud, cloudRevision, cloudBusy=false, cloudStale=false;
 let state = {months:{}, custom:{}};
-try { state = JSON.parse(localStorage.getItem(storageKey)) || state; } catch {}
+if(!cloudMode) try { state = JSON.parse(localStorage.getItem(storageKey)) || state; } catch {}
 const parts = new Intl.DateTimeFormat('en',{timeZone:'Asia/Jerusalem',year:'numeric',month:'numeric'}).formatToParts(new Date());
 const today = Number(parts.find(p=>p.type==='year').value)*12 + Number(parts.find(p=>p.type==='month').value)-1;
 let selected = today;
@@ -118,7 +127,35 @@ const periodMonths = () => annual ? Array.from({length:rangeLength},(_,i)=>selec
 const numericMonth = index => String(index%12+1).padStart(2,'0')+'/'+Math.floor(index/12);
 const values = (month,i) => state.months[month]?.[i] || {};
 const total = list => list.reduce((sum,amount)=>sum+amount,0);
-function save(nextState) {
+async function save(nextState) {
+  if(cloudMode){
+    const output=byId('error')||byId('cloudStatus');
+    if(cloudBusy || cloudStale || cloudRevision===undefined){
+      output.textContent=cloudStale?'יש שינוי במחשב אחר. סגרי את החלון ורענני מהענן לפני שמירה.':'המתיני לסיום פעולת הענן ונסי שוב.';
+      return false;
+    }
+    cloudBusy=true;
+    byId('cloudStatus').textContent='שומר בענן…';
+    try{
+      const nextRevision=cloudRevision+1;
+      const {data,error}=await cloud.from('maazan_state').update({snapshot:nextState,revision:nextRevision}).eq('owner_id',cloudOwner).eq('revision',cloudRevision).select('revision').maybeSingle();
+      if(error) throw error;
+      if(!data){
+        cloudStale=true;
+        output.textContent='השמירה נעצרה כי הנתונים השתנו במחשב אחר או שההרשאה פגה. סגרי את החלון ורענני מהענן.';
+        byId('cloudStatus').textContent=output.textContent;
+        return false;
+      }
+      cloudRevision=data.revision;
+      state=nextState;
+      byId('cloudStatus').textContent='נשמר בענן';
+      return true;
+    }catch{
+      output.textContent='השמירה בענן נכשלה. הנתונים לא אושרו לשמירה. בדקי את החיבור ונסי שוב.';
+      byId('cloudStatus').textContent=output.textContent;
+      return false;
+    }finally{cloudBusy=false;}
+  }
   try { localStorage.setItem(storageKey,JSON.stringify(nextState)); state=nextState; return true; }
   catch { byId('error').textContent='לא ניתן היה לשמור בדפדפן. בדקו שהאחסון המקומי זמין.'; return false; }
 }
@@ -430,14 +467,14 @@ function uploadCharges(month,i,draft) {
         catch{source=new TextDecoder('windows-1255').decode(bytes);}
         charges=parseStatement(source);
       } else throw new Error('יש לבחור קובץ XLSX, CSV או TSV.');
-      if(form.isConnected && modal.open) registerCharges(month,charges,draft,file.name);
+      if(form.isConnected && modal.open) await registerCharges(month,charges,draft,file.name);
     } catch(error){
       if(form.isConnected && modal.open) byId('error').textContent=error.message;
     } finally{button.disabled=false;}
   };
 }
 const allCharges=()=>state.charges||[];
-function registerCharges(month,charges,draft,filename) {
+async function registerCharges(month,charges,draft,filename) {
   const records=allCharges().slice();
   const known=new Set(records.map(charge=>charge.id));
   const occurrences=new Map();
@@ -453,7 +490,7 @@ function registerCharges(month,charges,draft,filename) {
   const uploads=state.uploads||[];
   const matching=uploads.some(upload=>upload.month===month && upload.filename===filename && upload.chargeIds.length===chargeIds.length && upload.chargeIds.every(id=>chargeIds.includes(id)));
   const nextUploads=matching?uploads:[...uploads,{month,filename,chargeIds}];
-  if(!save({...state,charges:records,uploads:nextUploads,months:{...state.months,[month]:draft}})) return;
+  if(!await save({...state,charges:records,uploads:nextUploads,months:{...state.months,[month]:draft}})) return;
   render();
   const pending=records.filter(charge=>charge.month===month && !charge.item);
   if(pending.length) reviewCharge(pending.map(charge=>charge.id));
@@ -524,8 +561,9 @@ function reviewCharge(ids,index=0) {
   let selectedItem=charge.item||'';
   const day=chargeDay(charge);
   const sameDay=day?allCharges().filter(record=>record.id!==charge.id && chargeDay(record)?.getTime()===day.getTime()):[];
-  show('פרטי חיוב','<p class="muted">'+monthName(charge.month)+' · חיוב '+(index+1)+' מתוך '+ids.length+'</p><div class="chargeCard">'+chargeTitle(charge)+'</div><details class="chargeTools"><summary>חיובים נוספים באותו יום ('+sameDay.length+')</summary>'+sameDay.map(record=>'<div class="detail"><div>'+chargeTitle(record)+'</div></div>').join('')+'</details><div class="categoryChoices" aria-label="בחירת קטגוריה">'+categories.map(([name],i)=>i===0 && charge.bank?.direction!=='in'?'':'<button type="button" data-choice="'+i+'" aria-pressed="false">'+icon(i)+'<span>'+name+'</span></button>').join('')+'</div><div id="chargeItems"></div><form id="chargeForm" class="chargeForm"><label class="field">הערה<textarea id="chargeNote" maxlength="2000">'+escapeText(charge.note||'')+'</textarea></label><label class="field">תזכורת ב'+monthName(charge.month+1)+'<input id="chargeReminder" type="checkbox" '+(charge.reminder?'checked':'')+'></label><label class="field">צירוף קבלה<input id="chargeReceipt" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"></label>'+(charge.receipt?'<p><a download="'+escapeText(charge.receipt.name)+'" href="'+escapeText(charge.receipt.url)+'">הורדת הקבלה השמורה</a></p>':'')+'<div class="dialogActions"><button type="button" id="leavePending">'+(charge.item?'עדכון פרטים':'שמירה לבירור')+'</button><button class="primary" id="saveClassification">שמירת סיווג'+(index+1<ids.length?' ומעבר לבא':'')+'</button></div></form>','settingsDialog');
+  show('פרטי חיוב','<p class="muted">'+monthName(charge.month)+' · חיוב '+(index+1)+' מתוך '+ids.length+'</p><div class="chargeCard">'+chargeTitle(charge)+'</div><details class="chargeTools"><summary>חיובים נוספים באותו יום ('+sameDay.length+')</summary>'+sameDay.map(record=>'<div class="detail"><div>'+chargeTitle(record)+'</div></div>').join('')+'</details><div class="categoryChoices" aria-label="בחירת קטגוריה">'+categories.map(([name],i)=>i===0 && charge.bank?.direction!=='in'?'':'<button type="button" data-choice="'+i+'" aria-pressed="false">'+icon(i)+'<span>'+name+'</span></button>').join('')+'</div><div id="chargeItems"></div><form id="chargeForm" class="chargeForm"><label class="field">הערה<textarea id="chargeNote" maxlength="2000">'+escapeText(charge.note||'')+'</textarea></label><label class="field">תזכורת ב'+monthName(charge.month+1)+'<input id="chargeReminder" type="checkbox" '+(charge.reminder?'checked':'')+'></label><label class="field">צירוף קבלה<input id="chargeReceipt" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"></label>'+(charge.receipt?'<p><button type="button" id="reviewReceipt">פתיחת הקבלה השמורה</button></p>':'')+'<div class="dialogActions"><button type="button" id="leavePending">'+(charge.item?'עדכון פרטים':'שמירה לבירור')+'</button><button class="primary" id="saveClassification">שמירת סיווג'+(index+1<ids.length?' ומעבר לבא':'')+'</button></div></form>','settingsDialog');
   const choices=modal.querySelectorAll('[data-choice]');
+  if(charge.receipt) byId('reviewReceipt').onclick=()=>openReceipt(charge.receipt);
   const saveButton=byId('saveClassification');
   function showItems() {
     choices.forEach(button=>button.setAttribute('aria-pressed',Number(button.dataset.choice)===category));
@@ -561,7 +599,7 @@ function reviewCharge(ids,index=0) {
           reader.onerror=()=>reject(new Error('לא ניתן לקרוא את הקבלה.'));
           reader.readAsDataURL(file);
         });
-        partial.receipt={name:file.name,url};
+        partial.receipt=cloudMode?await storeCloudReceipt(file,file.name):{name:file.name,url};
       }
       if(!form.isConnected || !modal.open) return;
       const monthData=structuredClone(state.months[charge.month]||{});
@@ -576,7 +614,7 @@ function reviewCharge(ids,index=0) {
         Object.assign(partial,{category,item:selectedItem});
       }
       const records=allCharges().map(record=>record.id===charge.id?{...record,...partial}:record);
-      if(!save({...state,charges:records,months:{...state.months,[charge.month]:monthData}})) return;
+      if(!await save({...state,charges:records,months:{...state.months,[charge.month]:monthData}})) return;
       render();
       if(index+1<ids.length) reviewCharge(ids,index+1);
       else modal.close();
@@ -587,6 +625,18 @@ function reviewCharge(ids,index=0) {
   byId('leavePending').onclick=()=>commit(false);
 }
 function openReceipt(receipt) {
+  if(cloudMode && receipt.path){
+    const tab=window.open('about:blank','_blank');
+    if(!tab){byId('error').textContent='הדפדפן חסם את פתיחת הקבלה בלשונית חדשה.';return;}
+    tab.opener=null;
+    cloud.storage.from('maazan-receipts').download(receipt.path).then(({data,error})=>{
+      if(error || !data){tab.close();const message=byId('error')||byId('cloudStatus');message.textContent='לא ניתן לפתוח את הקבלה בענן.';return;}
+      const url=URL.createObjectURL(data);
+      tab.location.replace(url);
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }).catch(()=>{tab.close();(byId('error')||byId('cloudStatus')).textContent='לא ניתן לפתוח את הקבלה בענן.';});
+    return;
+  }
   const match=/^data:(application\/pdf|image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(receipt.url||'');
   if(!match){byId('error').textContent='לא ניתן לפתוח את הקבלה השמורה.';return;}
   try{
@@ -629,13 +679,13 @@ function details(i) {
   modal.querySelectorAll('[data-receipt-index]').forEach(button=>button.onclick=()=>openReceipt(records[Number(button.dataset.receiptIndex)].receipt));
 }
 function addForm(i,after) {
-  byId('addItem').onsubmit=event=>{
+  byId('addItem').onsubmit=async event=>{
     event.preventDefault();
     const name=byId('itemName').value.trim();
     if (!name) return;
     if (items(i).includes(name)) { byId('error').textContent='השם כבר קיים ברשימה.'; return; }
     const nextState={...state,custom:{...state.custom,[i]:[...items(i),name]}};
-    if (save(nextState)) after(name);
+    if (await save(nextState)) after(name);
   };
 }
 const addMarkup='<form class="add" id="addItem" hidden><input id="itemName" aria-label="שם הסעיף החדש" placeholder="שם סעיף חדש" maxlength="80" required><button>הוספת סעיף</button></form>';
@@ -685,9 +735,9 @@ function wizard(month,i=0,draft=structuredClone(state.months[month]||{})) {
   byId('addItem').addEventListener('submit',event=>{
     if (!capture()) { event.preventDefault(); event.stopImmediatePropagation(); }
   },true);
-  const commit=()=>{
+  const commit=async ()=>{
     if (!capture()) return;
-    if (save({...state,months:{...state.months,[month]:draft}})) { modal.close(); render(); }
+    if (await save({...state,months:{...state.months,[month]:draft}})) { modal.close(); render(); }
   };
   byId('save').onclick=commit;
   byId('amounts').onsubmit=event=>{event.preventDefault();commit();};
@@ -701,8 +751,8 @@ function renderSettingsItems(i) {
   byId('error').textContent='';
   modal.querySelectorAll('[data-settings-category]').forEach(button=>button.setAttribute('aria-pressed',Number(button.dataset.settingsCategory)===i));
   byId('settingsItems').innerHTML='<h3 id="settingsCategoryTitle">'+categories[i][0]+'</h3><p class="muted">הרשימה משמשת להזנה בכל חודש. סכומים שהוזנו בעבר נשמרים.</p>'+items(i).map((name,index)=>'<div class="detail"><span>'+escapeText(name)+'</span><button data-remove="'+index+'">הסרה</button></div>').join('')+newItemMarkup;
-  modal.querySelectorAll('[data-remove]').forEach(button=>button.onclick=()=>{
-    if (save({...state,custom:{...state.custom,[i]:items(i).filter((_,index)=>index!==Number(button.dataset.remove))}})) renderSettingsItems(i);
+  modal.querySelectorAll('[data-remove]').forEach(button=>button.onclick=async ()=>{
+    if (await save({...state,custom:{...state.custom,[i]:items(i).filter((_,index)=>index!==Number(button.dataset.remove))}})) renderSettingsItems(i);
   });
   bindNewItem();
   addForm(i,()=>{renderSettingsItems(i);byId('newItem').focus();});
@@ -804,6 +854,152 @@ byId('exportExcel').onclick=()=>{
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 };
-render();
+const emptyState=()=>({months:{},custom:{}});
+function gate(content,action) {
+  byId('appMain').hidden=true;
+  byId('cloudGate').hidden=false;
+  byId('cloudGate').innerHTML=content+'<p id="cloudGateError" class="error" role="alert"></p>';
+  const form=byId('cloudGate').querySelector('form');
+  if(form) form.onsubmit=async event=>{
+    event.preventDefault();
+    const button=event.submitter||form.querySelector('button');
+    button.disabled=true;
+    byId('cloudGateError').textContent='';
+    try{await action();}
+    catch(error){if(form.isConnected) byId('cloudGateError').textContent=error.message;}
+    finally{button.disabled=false;}
+  };
+}
+function showCloudLogin() {
+  if(modal.open) modal.close();
+  modal.innerHTML='';
+  byId('dashboard').innerHTML='';
+  byId('chargeNotices').innerHTML='';
+  state=emptyState();
+  cloudRevision=undefined;
+  gate('<h1>התחברות למאזן</h1><form><label class="field">אימייל<input type="email" id="cloudEmail" autocomplete="username" required></label><label class="field">סיסמה<input type="password" id="cloudPassword" autocomplete="current-password" required></label><div class="dialogActions"><button class="primary">התחברות</button></div></form>',async()=>{
+    const {data,error}=await cloud.auth.signInWithPassword({email:byId('cloudEmail').value,password:byId('cloudPassword').value});
+    if(error) throw new Error('ההתחברות נכשלה. בדקי את האימייל והסיסמה.');
+    if(data.user?.id!==cloudOwner){
+      await cloud.auth.signOut({scope:'local'});
+      throw new Error('לחשבון הזה אין גישה למאזן.');
+    }
+    await prepareMfa();
+  });
+}
+async function prepareMfa() {
+  const {data,error}=await cloud.auth.mfa.listFactors();
+  if(error) throw new Error('לא ניתן לבדוק את הגדרת האימות הדו־שלבי.');
+  let factor=data.totp.find(item=>item.status==='verified');
+  let setup='';
+  if(!factor){
+    for(const pending of data.all.filter(item=>item.factor_type==='totp' && item.status==='unverified')){
+      const result=await cloud.auth.mfa.unenroll({factorId:pending.id});
+      if(result.error) throw new Error('לא ניתן לאפס ניסיון הגדרת אימות קודם.');
+    }
+    const enrolled=await cloud.auth.mfa.enroll({factorType:'totp',friendlyName:'מאזן'});
+    if(enrolled.error) throw new Error('לא ניתן להתחיל בהגדרת אפליקציית האימות.');
+    factor=enrolled.data;
+    setup='<p>הוסיפי חשבון באפליקציית האימות באמצעות המפתח הבא ושמרי אותו במקום פרטי לשחזור.</p><p><code dir="ltr">'+escapeText(factor.totp.secret)+'</code></p>';
+  }
+  gate('<h1>אימות דו־שלבי</h1>'+setup+'<form><label class="field">קוד מאפליקציית האימות<input id="cloudCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><div class="dialogActions"><button type="button" id="cloudBack">חזרה להתחברות</button><button class="primary">אימות והמשך</button></div></form>',async()=>{
+    const result=await cloud.auth.mfa.challengeAndVerify({factorId:factor.id,code:byId('cloudCode').value});
+    if(result.error) throw new Error('הקוד שגוי או שפג תוקפו. נסי קוד חדש.');
+    await enterCloud();
+  });
+  byId('cloudBack').onclick=signOutCloud;
+}
+async function refreshCloud() {
+  if(cloudBusy || modal.open) return false;
+  cloudBusy=true;
+  try{
+    const {data,error}=await cloud.from('maazan_state').select('snapshot,revision').eq('owner_id',cloudOwner).single();
+    if(error || !data) return false;
+    state=data.snapshot;
+    cloudRevision=data.revision;
+    cloudStale=false;
+    byId('cloudMigrate').hidden=cloudRevision!==0 || !localStorage.getItem(storageKey);
+    render();
+    byId('cloudStatus').textContent='הנתונים מעודכנים מהענן';
+    return true;
+  }catch{return false;}
+  finally{cloudBusy=false;}
+}
+async function enterCloud() {
+  const result=await cloud.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(result.error || result.data.currentLevel!=='aal2' || !await refreshCloud()){
+    gate('<h1>לא ניתן לטעון את המאזן</h1><p>ודאי שקובץ ההגדרות הורץ ב־Supabase ושיש חיבור לאינטרנט.</p><div class="dialogActions"><button id="cloudRetry">ניסיון נוסף</button><button id="cloudBack">חזרה להתחברות</button></div>');
+    byId('cloudRetry').onclick=enterCloud;
+    byId('cloudBack').onclick=signOutCloud;
+    return;
+  }
+  byId('cloudGate').innerHTML='';
+  byId('cloudGate').hidden=true;
+  byId('cloudToolbar').hidden=false;
+  byId('appMain').hidden=false;
+}
+async function signOutCloud() {
+  if(cloudBusy) return;
+  await cloud.auth.signOut({scope:'local'});
+  showCloudLogin();
+}
+async function storeCloudReceipt(file,name) {
+  const path=cloudOwner+'/'+crypto.randomUUID();
+  const {error}=await cloud.storage.from('maazan-receipts').upload(path,file,{contentType:file.type,upsert:false});
+  if(error) throw new Error('לא ניתן לשמור את הקבלה באחסון הפרטי.');
+  return {name,path};
+}
+async function migrateBrowserData() {
+  if(cloudRevision!==0 || cloudBusy) return;
+  show('העברת נתונים לענן','<p>הפעולה תעתיק את הנתונים שנשמרו בדפדפן בכתובת הזאת, כולל קבלות. העותק המקומי יישאר בדפדפן.</p><button class="primary" id="confirmMigration">העתקה לענן</button>');
+  byId('confirmMigration').onclick=async event=>{
+    const button=event.currentTarget;
+    button.disabled=true;
+    try{
+      const local=JSON.parse(localStorage.getItem(storageKey)||'null');
+      if(!local?.months || !local?.custom) throw new Error('לא נמצאו נתונים מקומיים להעברה.');
+      for(const charge of local.charges||[]){
+        if(!charge.receipt?.url) continue;
+        const match=/^data:(application\/pdf|image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(charge.receipt.url);
+        if(!match) throw new Error('קבלה מקומית אינה בפורמט נתמך.');
+        const bytes=Uint8Array.from(atob(match[2]),char=>char.charCodeAt(0));
+        charge.receipt=await storeCloudReceipt(new Blob([bytes],{type:match[1]}),charge.receipt.name);
+      }
+      if(button.isConnected && modal.open && cloudRevision===0 && await save(local)){
+        byId('cloudMigrate').hidden=true;
+        modal.close();
+        render();
+      }
+    }catch(error){if(button.isConnected) byId('error').textContent=error.message;}
+    finally{button.disabled=false;}
+  };
+}
+async function startApp() {
+  if(!cloudMode){
+    byId('appMain').hidden=false;
+    render();
+    return;
+  }
+  gate('<h1>טוען את מסך ההתחברות…</h1>');
+  try{
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';
+      script.onload=resolve;
+      script.onerror=reject;
+      document.head.append(script);
+    });
+    cloud=window.supabase.createClient(cloudURL,cloudKey,{auth:{persistSession:false,detectSessionInUrl:false}});
+    cloud.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT') showCloudLogin();});
+    byId('cloudSignOut').onclick=signOutCloud;
+    byId('cloudMigrate').onclick=migrateBrowserData;
+    byId('cloudRefresh').onclick=async()=>{
+      if(!await refreshCloud()) byId('cloudStatus').textContent='לא ניתן לרענן מהענן כעת.';
+    };
+    window.addEventListener('focus',()=>{if(cloudRevision!==undefined) refreshCloud();});
+    showCloudLogin();
+  }catch{gate('<h1>מסך ההתחברות לא נטען</h1><p>בדקי את החיבור לאינטרנט ורענני את הדף.</p>');}
+}
+startApp();
 </script>
 </html>
