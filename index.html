@@ -139,8 +139,12 @@ async function save(nextState) {
     cloudBusy=true;
     byId('cloudStatus').textContent='שומר בענן…';
     try{
-      const current=await findDriveFile();
-      if((current?.version??0)!==cloudRevision || current?.id!==driveFile?.id){
+      const current=driveFile?await (await driveRequest('/drive/v3/files/'+encodeURIComponent(driveFile.id)+'?fields=id,version')).json():await findDriveFile();
+      const versionChanged=String(current?.version??0)!==String(cloudRevision);
+      const sameSnapshot=versionChanged && current?.id===driveFile?.id
+        ? JSON.stringify(await (await driveRequest('/drive/v3/files/'+encodeURIComponent(current.id)+'?alt=media')).json())===JSON.stringify(state)
+        : false;
+      if(current?.id!==driveFile?.id || (versionChanged && !sameSnapshot)){
         cloudStale=true;
         output.textContent='הנתונים השתנו במחשב אחר. סגרי את החלון ורענני מדרייב.';
         byId('cloudStatus').textContent=output.textContent;
@@ -562,6 +566,7 @@ function reviewCharge(ids,index=0) {
   const charge=allCharges().find(record=>record.id===ids[index]);
   let category=charge.category;
   let selectedItem=charge.item||'';
+  const draftItems=new Map();
   const day=chargeDay(charge);
   const sameDay=day?allCharges().filter(record=>record.id!==charge.id && chargeDay(record)?.getTime()===day.getTime()):[];
   show('פרטי חיוב','<p class="muted">'+monthName(charge.month)+' · חיוב '+(index+1)+' מתוך '+ids.length+'</p><div class="chargeCard">'+chargeTitle(charge)+'</div><details class="chargeTools"><summary>חיובים נוספים באותו יום ('+sameDay.length+')</summary>'+sameDay.map(record=>'<div class="detail"><div>'+chargeTitle(record)+'</div></div>').join('')+'</details><div class="categoryChoices" aria-label="בחירת קטגוריה">'+categories.map(([name],i)=>i===0 && charge.bank?.direction!=='in'?'':'<button type="button" data-choice="'+i+'" aria-pressed="false">'+icon(i)+'<span>'+name+'</span></button>').join('')+'</div><div id="chargeItems"></div><form id="chargeForm" class="chargeForm"><label class="field">הערה<textarea id="chargeNote" maxlength="2000">'+escapeText(charge.note||'')+'</textarea></label><label class="field">תזכורת ב'+monthName(charge.month+1)+'<input id="chargeReminder" type="checkbox" '+(charge.reminder?'checked':'')+'></label><label class="field">צירוף קבלה<input id="chargeReceipt" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"></label>'+(charge.receipt?'<p><button type="button" id="reviewReceipt">פתיחת הקבלה השמורה</button></p>':'')+'<div class="dialogActions"><button type="button" id="leavePending">'+(charge.item?'עדכון פרטים':'שמירה לבירור')+'</button><button class="primary" id="saveClassification">שמירת סיווג'+(index+1<ids.length?' ומעבר לבא':'')+'</button></div></form>','settingsDialog');
@@ -572,7 +577,7 @@ function reviewCharge(ids,index=0) {
     choices.forEach(button=>button.setAttribute('aria-pressed',Number(button.dataset.choice)===category));
     saveButton.disabled=!selectedItem;
     if(category===undefined) return;
-    const names=[...new Set([...items(category),...(selectedItem?[selectedItem]:[])])];
+    const names=[...new Set([...items(category),...(draftItems.get(category)||[]),...(selectedItem?[selectedItem]:[])])];
     byId('chargeItems').innerHTML='<label class="field">סעיף בקטגוריה '+categories[category][0]+'<select id="chargeItem"><option value="">בחירת סעיף</option>'+names.map((name,index)=>'<option value="'+index+'">'+escapeText(name)+'</option>').join('')+'<option value="new">סעיף חדש</option></select></label>'+addMarkup;
     byId('chargeItem').value=selectedItem?String(names.indexOf(selectedItem)):'';
     byId('chargeItem').onchange=event=>{
@@ -583,7 +588,15 @@ function reviewCharge(ids,index=0) {
       byId('addItem').hidden=!adding;
       if(adding) byId('itemName').focus();
     };
-    addForm(category,name=>{selectedItem=name;showItems();});
+    const add=byId('addItem');
+    bindFormAction(add,add.querySelector('button'),()=>{
+      const name=byId('itemName').value.trim();
+      if(!name) return;
+      if(!names.includes(name)) draftItems.set(category,[...(draftItems.get(category)||[]),name]);
+      selectedItem=name;
+      showItems();
+      saveButton.focus();
+    });
   }
   choices.forEach(button=>button.onclick=()=>{const next=Number(button.dataset.choice);if(next!==category) selectedItem='';category=next;showItems();});
   showItems();
@@ -618,7 +631,9 @@ function reviewCharge(ids,index=0) {
         Object.assign(partial,{category,item:selectedItem});
       }
       const records=allCharges().map(record=>record.id===charge.id?{...record,...partial}:record);
-      if(!await save({...state,charges:records,months:{...state.months,[charge.month]:monthData}})) return;
+      const custom=classify && !items(category).includes(selectedItem)
+        ? {...state.custom,[category]:[...items(category),selectedItem]} : state.custom;
+      if(!await save({...state,custom,charges:records,months:{...state.months,[charge.month]:monthData}})) return;
       render();
       if(index+1<ids.length) reviewCharge(ids,index+1);
       else modal.close();
@@ -911,7 +926,7 @@ async function enterDrive(response,restoring=false){
     if(response.error || !response.access_token || (!restoring && !google.accounts.oauth2.hasGrantedAllScopes(response,driveScope))) throw new Error('הכניסה לא הושלמה או שהגישה לדרייב לא אושרה.');
     driveToken=response.access_token;
     if(!await refreshCloud()) throw new Error('לא ניתן לטעון את הנתונים מדרייב.');
-    if(!restoring) try{sessionStorage.setItem(driveSessionKey,JSON.stringify({access_token:driveToken,expiresAt:Date.now()+Number(response.expires_in)*1000}));}catch{}
+    if(!restoring) try{localStorage.setItem(driveSessionKey,JSON.stringify({access_token:driveToken,expiresAt:Date.now()+Number(response.expires_in)*1000}));}catch{}
     byId('cloudGate').innerHTML='';
     byId('cloudGate').hidden=true;
     byId('cloudToolbar').hidden=false;
@@ -920,7 +935,7 @@ async function enterDrive(response,restoring=false){
   finally{const button=byId('connectDrive');if(button) button.disabled=false;}
 }
 function showDriveLogin(){
-  try{sessionStorage.removeItem(driveSessionKey);}catch{}
+  try{localStorage.removeItem(driveSessionKey);sessionStorage.removeItem(driveSessionKey);}catch{}
   if(modal.open) modal.close();
   modal.innerHTML='';
   byId('dashboard').innerHTML='';
@@ -984,7 +999,7 @@ async function openCloudLogin(){
       catch(error){byId('cloudStatus').textContent=error.message;}
     };
     let session;
-    try{session=JSON.parse(sessionStorage.getItem(driveSessionKey)||'null');}catch{}
+    try{session=JSON.parse(localStorage.getItem(driveSessionKey)||sessionStorage.getItem(driveSessionKey)||'null');}catch{}
     if(session?.expiresAt>Date.now()+15000) await enterDrive(session,true);
     else showDriveLogin();
   }catch{gate('<h1>מסך ההתחברות לא נטען</h1><p>בדקי את החיבור לאינטרנט ורענני את הדף.</p>');}
