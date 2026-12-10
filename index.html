@@ -143,6 +143,7 @@ const iconPaths = [
 const icon = i => '<span class="icon" aria-hidden="true" style="background:'+categories[i][2]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+iconPaths[i]+'"/></svg></span>';
 const bundledExpenseLists = {"0":["משכורת","הכנסה נוספת","כולל שמואל","כולל ערב שמואל","דתות","ביטוח לאומי ילדים","ביטוח לאומי אלרגיות","מתנות"],"1":["דלק","מוסך ותיקונים לרכב","חניונים ופנגו ודוחות","אוטובוס"],"2":["משכנתא","ארנונה","חשמל","מים"],"3":["משנת יוסף","אושר עד או שערי רווחה","השלמות במכולת","עופות","פירות וירקות","אייס קפה","פיצות","מסעדות","מאפיות","פיצוחים"],"4":["חוגים","ביגוד","פינוקים לילדים","שכר לימוד חיידר מוישי","צהרונים","מעון או מטפלת","קיטנות או דברים חריגים"],"5":["ביגוד ללי","ביגוד שמואל","התעמלות"],"6":["ביטוח חיים מגדל","ביטוח דירה ליברה","ביטוח רכב הפניקס וליברה","ביטוח לאומי שמואל","קופת חולים מאוחדת","קופת חולים מכבי"],"7":["אינטרנט","טלפון","נטפרי","תרופות"],"8":["טמבור","דברים שונים לבית","קניות ברשת","קניות חריגות","משיכת מזומנים"],"9":["השקעה פסגות ילדים","קרן השתלמות מגדל"],"10":["מעשרות להורים","ערבים","תרומות שונות","מעשרות לגמח זכרון שמואל","מעשרות להשקעה בפסגות","גמח נר דוד"]};
 const expenseRules=new Map([
+  ['חניה',[1,'חניונים פנגו ודוחות']],['ביטוח חיים',[6,'ביטוח חיים מגדל']],['פירות וירקות',[3,'השלמות במכולת']],
   ['טיפולים',[1,'מוסך ותיקונים לרכב']],['ווייז',[1,'וייז']],['מים וביוב',[2,'מים']],
   ['מותרות אוכל- בילוי',[3,'מסעדות']],['בשר עופות ודגים',[3,'עופות']],
   ['מטפלת מוישי',[4,'מעון או מטפלת']],['בגדים',[5,'בגדים ללי']],
@@ -181,7 +182,13 @@ function canonicalLists(lists){
 }
 const defaultExpenseLists=canonicalLists(bundledExpenseLists);
 for(const [category,name] of expenseRules.values()) if(!defaultExpenseLists[category].includes(name)) defaultExpenseLists[category].push(name);
-const items = i => state.custom[i] || defaultExpenseLists[i] || categories[i][3];
+const foodExpenseOrder=['אושר עד או שערי רווחה','משנת יוסף','השלמות במכולת','עופות','מאפיות','פיצוחים','מסעדות','פיצות','אייס קפה'];
+function orderExpenses(names,category){
+  if(Number(category)!==3) return names;
+  const order=new Map(foodExpenseOrder.map((name,index)=>[name,index]));
+  return [...names].sort((a,b)=>(order.get(a)??order.size)-(order.get(b)??order.size));
+}
+const items = i => orderExpenses(state.custom[i] || defaultExpenseLists[i] || categories[i][3],i);
 function normalizeExpenseRules(snapshot){
   const sourceCharges=snapshot.charges||[];
   const charges=sourceCharges.map(charge=>{
@@ -1146,7 +1153,7 @@ function annualExpenseTotals(months,i){
   for(const month of months){
     for(const [name,cents] of Object.entries(values(month,i))) amounts.set(name,(amounts.get(name)||0)+cents);
   }
-  return [...amounts];
+  return orderExpenses([...amounts.keys()],i).map(name=>[name,amounts.get(name)]);
 }
 function annualCategoryDetails(i,months,monthlyMarkup){
   const expenses=annualExpenseTotals(months,i);
@@ -1166,7 +1173,7 @@ function details(i) {
   const monthlyMarkup=months.slice().reverse().map(month=>{
     const charges=records.filter(charge=>charge.month===month);
     const entries=Object.entries(values(month,i));
-    const names=[...new Set([...entries.map(([name])=>name),...charges.map(charge=>charge.item)])];
+    const names=orderExpenses([...new Set([...entries.map(([name])=>name),...charges.map(charge=>charge.item)])],i);
     if (annual && !names.length) return '';
     const totalsByItem=new Map(entries);
     const breakdown=names.map(name=>{
