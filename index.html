@@ -339,9 +339,7 @@ function render() {
     byId(id).classList.toggle('isSelected',on);
     byId(id).setAttribute('aria-pressed',on);
   }
-  byId('current').hidden = !annual && selected===today;
-  byId('current').textContent=annual?String(Math.floor(today/12)):'החודש הנוכחי';
-  byId('current').title=annual?'מעבר לטווח שמסתיים בחודש הנוכחי':'מעבר לחודש הנוכחי';
+  byId('current').hidden = annual || selected===today;
   const totals = categories.map((_,i)=>total(months.flatMap(month=>Object.values(values(month,i)))));
   const hasData = months.some(month=>categories.some((_,i)=>(!credit || i>0) && Object.keys(values(month,i)).length));
   byId('edit').hidden = !hasData || annual;
