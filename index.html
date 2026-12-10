@@ -757,7 +757,10 @@ async function readWorkbook(bytes,parse=parseStatement,sheetNames=null) {
       const target=targets.get(node.getAttributeNS(relationNamespace,'id'))||'';
       return [node.getAttribute('name'),target.startsWith('/')?target.slice(1):'xl/'+target];
     }));
-    sheets=sheetNames.map((name,index)=>({path:paths.get(name),index,name}));
+    sheets=sheetNames.map((name,index)=>{
+      const unnamedDecember=name==='דצמבר' && !paths.has(name) && paths.has('גיליון1');
+      return {path:paths.get(unnamedDecember?'גיליון1':name),index,name,unnamedDecember};
+    });
     const missing=sheets.filter(sheet=>!entries.has(sheet.path)).map(sheet=>sheet.name);
     if(missing.length) throw new Error('לא נמצאו גיליונות עבור: '+missing.join(', ')+'. בדקי את שמות הגיליונות או צמצמי את טווח הייבוא.');
   }
@@ -778,7 +781,11 @@ async function readWorkbook(bytes,parse=parseStatement,sheetNames=null) {
       }
       return columns;
     });
-    if(sheetNames){batch.push(parse(rows,sheet.index,sheet.name));continue;}
+    if(sheetNames){
+      if(sheet.unnamedDecember && !rows.some(row=>row[0]?.includes('תקציב חודשי דצמבר'))) throw new Error('לא נמצא גיליון מזוהה עבור דצמבר.');
+      batch.push(parse(rows,sheet.index,sheet.name));
+      continue;
+    }
     try{
       if(parse!==parseStatement) return parse(rows);
       return parse(rows.map(row=>row.map(cell=>'"'+cell.replace(/[\r\n]+/g,' ').replace(/"/g,'""')+'"').join('\t')).join('\n'),{excel:true});
@@ -1266,7 +1273,7 @@ function householdCategory(item,original){
 }
 function parseHouseholdSheet(rows,month,name){
   const header=rows.findIndex(row=>row[0]?.includes('הכנסות') && row[4]?.includes('דיור ורכב') && row[8]?.includes('ביטוח וחינוך') && row[12]?.includes('אוכל'));
-  if(header<0) throw new Error('מבנה הגיליון של '+name+' אינו תואם לקובץ חשבון הוצאות.');
+  if(header<0) return parseBudgetActuals(rows,month,name);
   const mappings=[
     [0,()=>0],
     [4,item=>/אינטרנט|טלפון|נטפרי/.test(item)?7:/ביטוח/.test(item)?6:/דלק|מוסך|טסט|חניו|פנגו|נסיע|ווייז|כביש/.test(item)?1:2],
@@ -1290,6 +1297,48 @@ function parseHouseholdSheet(rows,month,name){
     }
   }
   return {month,entries:[...entries.values()],...readHouseholdTithes(rows)};
+}
+function parseBudgetActuals(rows,month,name){
+  const incomeStart=rows.findIndex(row=>row[0]?.trim()==='הכנסה חודשית בפועל');
+  if(incomeStart<0 || !rows.some(row=>row[2]?.trim()==='עלות בפועל')){
+    throw new Error('מבנה הגיליון של '+name+' אינו תואם לקובץ חשבון הוצאות.');
+  }
+  const entries=[];
+  function add(category,item,raw){
+    const label=item?.trim();
+    if(!label || !raw?.trim() || Number(raw)===0) return;
+    const cents=Math.round(Number(raw)*100);
+    if(!Number.isSafeInteger(cents)) throw new Error('נמצא סכום לא תקין בגיליון '+name+'.');
+    entries.push({category,item:label,cents});
+  }
+  for(const row of rows.slice(incomeStart)){
+    if(/^ס[ךכ]\s*הכנסה/.test(row[1]?.trim()||'')) break;
+    add(0,row[1],row[3]);
+  }
+  function expenses(labelColumn,amountColumn){
+    let group='';
+    for(const row of rows){
+      const item=row[labelColumn]?.trim()||'';
+      if(row[amountColumn]?.trim()==='עלות בפועל'){group=item;continue;}
+      if(/^סך\s*(הכל|הכול)/.test(item)){group='';continue;}
+      if(!group || !item) continue;
+      let category=8;
+      if(group==='מתנות ותרומות') category=10;
+      else if(/ביטוח|מאוחדת|קופת חולים/.test(item)) category=6;
+      else if(/מעון|מטפלת|גנים|גן |חיידר/.test(item)) category=4;
+      else if(/טלפון|אינטרנט|תרופות|קוסמטיקה/.test(item)) category=7;
+      else if(group==='תחבורה') category=1;
+      else if(group==='דיור') category=2;
+      else if(group==='חסכונות או השקעות') category=9;
+      else if(/אוכל|מצרכים|בשר|עופות|דגים/.test(item)) category=3;
+      else if(/בגדים|התעמלות/.test(item)) category=5;
+      const aliases={'מצרכים':'השלמות במכולת','מאוחדת':'קופת חולים מאוחדת','גנים ריקי':'צהרונים','טמבור, תחזוקה לבית':'טמבור','דמי נסיעה באוטובוס/מונית':'אוטובוס','חניה':'חניונים פנגו ודוחות','קניות ברשת- שטויות לבית':'קניות ברשת'};
+      add(category,aliases[item]||item,row[amountColumn]);
+    }
+  }
+  expenses(0,2);
+  expenses(5,7);
+  return {month,entries};
 }
 function readHouseholdTithes(rows){
   const carryRow=rows.findIndex(row=>row.some(cell=>cell?.trim()==='מעשרות שנשארו'));
