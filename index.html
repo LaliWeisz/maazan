@@ -685,7 +685,7 @@ function chooseRange() {
 function parseStatement(source,{excel=false}={}) {
   const lines=source.replace(/^\uFEFF/,'').split(/\r?\n/);
   const normalize=value=>value.toLowerCase().replace(/[״"'׳()\s_–-]/g,'');
-  const descriptions=['שם בית העסק','בית עסק','בית העסק','תיאור','שם עסקה','תיאור העסקה','תיאור התנועה','פרטי תנועה','merchant','description'].map(normalize);
+  const descriptions=['שם בית העסק','שם בית עסק','בית עסק','בית העסק','תיאור','שם עסקה','תיאור העסקה','תיאור התנועה','פרטי תנועה','merchant','description'].map(normalize);
   const amounts=['סכום לתשלום','סכום לחיוב','סכום חיוב','סכום החיוב','סכום בש״ח','סכום','amount','charged amount','billing amount'].map(normalize);
   const dates=['תאריך','תאריך עסקה','תאריך העסקה','תאריך חיוב','date','transaction date'].map(normalize);
   function fields(line,separator) {
@@ -716,12 +716,16 @@ function parseStatement(source,{excel=false}={}) {
       const card=header.findIndex(name=>['4ספרותאחרונותשלכרטיסהאשראי','4ספרותאחרונות','כרטיס','card','cardlast4'].includes(name));
       const reference=header.findIndex(name=>['אסמכתה','אסמכתא','reference'].includes(name));
       if(merchant<0 || amountColumn===undefined || amountColumn<0) continue;
+      const isCal=header[merchant]==='שםביתעסק' && header.includes('מועדחיוב') && header.includes('סוגעסקה');
+      const notes=header.indexOf('הערות');
+      const calCard=isCal?lines.slice(0,index).join(' ').match(/לכרטיס\s+[^"\r\n]*?\b(\d{4})\b/)?.[1]||'':'';
       const charges=[];
       let summaryPending=false;
       for(let row=index+1;row<lines.length;row++){
         if(!lines[row].trim()) continue;
         const cells=fields(lines[row],separator);
         const name=cells[merchant];
+        if(isCal && /^סהכעסקאותבגיליוןזה:?$/.test(normalize(name||''))) break;
         const isSummary=label=>['סהכ','סךהכל','סךהכול','total','grandtotal'].includes(normalize(label));
         if(isSummary(cells[0]||'') || isSummary(name||'')){
           summaryPending=true;
@@ -747,7 +751,7 @@ function parseStatement(source,{excel=false}={}) {
           timeText=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
         }
         const bank=isBank?{direction:cents<0?'out':'in',reference:cells[reference]||''}:null;
-        charges.push({name,cents:isBank?Math.abs(cents):cents,date:dateText,time:timeText,card:cells[card]||'',...(bank?{bank}:{})});
+        charges.push({name,cents:isBank?Math.abs(cents):cents,date:dateText,time:timeText,card:cells[card]||calCard,...(bank?{bank}:{}),...(isCal && cells[notes]?{note:cells[notes]}:{})});
       }
       if(charges.length) return charges;
       throw new Error('לא נמצאו חיובים בקובץ.');
