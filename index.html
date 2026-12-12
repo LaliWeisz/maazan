@@ -347,6 +347,8 @@ function render() {
   renderChargeNotices();
   const months = periodMonths();
   byId('monthLabel').hidden=annual;
+  byId('previous').setAttribute('aria-label',annual?'טווח קודם':'חודש הבא');
+  byId('next').setAttribute('aria-label',annual?'טווח הבא':'חודש קודם');
   byId('monthLabel').textContent=monthName(selected);
   byId('pickRange').hidden=!annual;
   byId('pickRange').innerHTML='<bdi dir="ltr">'+numericMonth(selected)+'–'+numericMonth(months[0])+'</bdi>';
@@ -1505,8 +1507,6 @@ function uploadHistory(month,i,tithesOnly=false){
 function entryMenu(month,i=0) {
   show('הזנת נתונים','<p class="muted">'+monthName(month)+'</p><button type="button" id="importCharges" class="primary">העלאת פירוט אשראי</button>'+uploadedFilesMarkup(month)+'<div class="dialogActions"><button type="button" id="addManualCharge" class="primary">הוספת חיוב ידנית</button><button type="button" id="editExistingAmounts">עריכת סכומים קיימים</button></div>','settingsDialog entryDialog');
   byId('importCharges').onclick=()=>uploadCharges(month,i,structuredClone(state.months[month]||{}));
-  byId('importCharges').insertAdjacentHTML('afterend',' <button type="button" id="importHistory">ייבוא נתונים מוכנים מאקסל</button>');
-  byId('importHistory').onclick=()=>uploadHistory(month,i);
   byId('addManualCharge').onclick=()=>reviewCharge([],0,{id:'manual-'+crypto.randomUUID(),month,name:'',cents:0});
   byId('editExistingAmounts').onclick=()=>wizard(month,i);
   modal.querySelectorAll('[data-upload-index]').forEach(button=>button.onclick=()=>{
@@ -1633,8 +1633,8 @@ byId('credit').onclick=()=>{credit=true;render();};
 byId('monthMode').onclick=()=>{annual=false;render();};
 byId('annual').onclick=()=>{annual=true;credit=false;render();};
 byId('pickRange').onclick=chooseRange;
-byId('previous').onclick=()=>{selected--;render();};
-byId('next').onclick=()=>{selected++;render();};
+byId('previous').onclick=()=>{selected+=annual?-1:1;render();};
+byId('next').onclick=()=>{selected+=annual?1:-1;render();};
 byId('current').onclick=()=>{selected=today;render();};
 const sheetNamespace='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const relationNamespace='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
