@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
+.positionLegend .positionHidden,.positionLegend .positionHidden button{color:#6d7477}
 .reportInsights{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.reportInsight{padding:14px;border-radius:14px;background:#f0f6f1}.reportInsight.up{color:#922c32;background:#fcefeb}.reportInsight.down{color:#23633a}.reportInsight strong{display:block;font-size:21px}
 .annualExpenseTotal{text-align:center;background:#f4f7f1;border:1px solid var(--line);border-radius:16px;margin-top:16px;padding:16px}.annualExpenseTotal h3{margin:0 0 8px}.annualExpenseTotal strong{display:block;font-size:26px;color:#205b4b}
 .positionAddRow{text-align:start;margin:0 0 10px}
@@ -391,16 +392,20 @@ let showRepaidDebts=false;
 function positionCharts(){
   return '<div class="positionCharts">'+Object.entries(positionNames).map(([kind,label])=>{
     const allEntries=state.financialPosition?.[kind]||[];
-    const entries=allEntries.map((entry,index)=>({...entry,sourceIndex:index})).filter(entry=>kind!=='debts'||!entry.repaid||showRepaidDebts);
+    const listed=allEntries.map((entry,index)=>({...entry,sourceIndex:index})).filter(entry=>kind!=='debts'||!entry.repaid||showRepaidDebts);
+    const entries=listed.filter(entry=>kind!=='savings'||!entry.hidden);
     const sum=total(entries.map(entry=>entry.cents));
-    const activeSum=total(allEntries.filter(entry=>kind!=='debts'||!entry.repaid).map(entry=>entry.cents));
+    const activeSum=total(entries.filter(entry=>kind!=='debts'||!entry.repaid).map(entry=>entry.cents));
     const ranked=entries.map((entry,index)=>({...entry,index})).filter(entry=>entry.cents>0 && (kind!=='debts'||!entry.repaid)).sort((a,b)=>b.cents-a.cents || a.index-b.index);
     const ranks=new Map(ranked.map((entry,rank)=>[entry.index,rank]));
     const count=entries.filter(entry=>entry.cents>0).length;
     function color(index){
       if(kind==='debts' && entries[index].repaid) return 'hsl(216 8% '+(62+12*(index%3))+'%)';
-      const fraction=ranks.get(index)/Math.max(1,ranked.length-1);
-      const hue=kind==='savings'?137+48*fraction:2+34*fraction;
+      const rank=ranks.get(index);
+      const fraction=rank/Math.max(1,ranked.length-1);
+      const savingsColors=['#238447','#17a6ac','#a0c34e','#127a70','#55c799','#338cb3','#6a9a35','#8fddd2'];
+      if(kind==='savings' && rank<savingsColors.length) return savingsColors[rank];
+      const hue=kind==='savings'?115+85*fraction:2+34*fraction;
       return 'hsl('+hue+' '+(kind==='savings'?50:74)+'% '+(45+18*fraction)+'%)';
     }
     let angle=-Math.PI/2;
@@ -415,9 +420,11 @@ function positionCharts(){
       angle=end;
       return '<'+shape+' '+geometry+' class="positionSlice" data-slice data-position-kind="'+kind+'" data-position-index="'+entry.sourceIndex+'" tabindex="0" role="button" data-label="'+escapeText(entry.name+(entry.repaid?' (נפרע)':''))+'" data-value="'+escapeText(money(entry.cents))+'" aria-label="'+escapeText('עריכת '+entry.name+' '+money(entry.cents))+'" fill="'+color(index)+'" style="--pop-x:'+Math.cos(middle)*5+'px;--pop-y:'+Math.sin(middle)*5+'px"></'+shape+'>';
     }).join('');
-    const legend=entries.map((entry,index)=>{
-      const paint=entry.cents?color(index):'#e4eee7';
-      return '<li><i style="background:'+paint+'"></i><button type="button" data-position-item="'+entry.sourceIndex+'" data-position-kind="'+kind+'">'+escapeText(entry.name)+(entry.repaid?' · נפרע':'')+'</button><b dir="ltr">'+money(entry.cents)+'</b></li>';
+    const plotIndexes=new Map(entries.map((entry,index)=>[entry.sourceIndex,index]));
+    const legend=listed.map(entry=>{
+      const hidden=kind==='savings' && entry.hidden;
+      const paint=hidden?'#a1a7a9':entry.cents?color(plotIndexes.get(entry.sourceIndex)):'#e4eee7';
+      return '<li'+(hidden?' class="positionHidden"':'')+'><i style="background:'+paint+'"></i><button type="button" data-position-item="'+entry.sourceIndex+'" data-position-kind="'+kind+'">'+escapeText(entry.name)+(entry.repaid?' · נפרע':'')+(hidden?' · מוסתר':'')+'</button><b dir="ltr">'+money(entry.cents)+'</b></li>';
     }).join('');
     const toggle=kind==='debts'?'<button type="button" id="toggleRepaid" aria-pressed="'+showRepaidDebts+'">'+(showRepaidDebts?'הסתרת חובות שנפרעו':'הצגת חובות שנפרעו')+'</button>':'';
     return '<section class="panel"><div class="row positionHeader"><h2>'+label+'</h2>'+toggle+'</div><div class="positionDonut"><svg viewBox="0 0 200 200" aria-label="'+label+'">'+(slices||'<circle cx="100" cy="100" r="87" fill="#e4eee7"/>')+'</svg><div class="positionTooltip" role="status" hidden></div><button type="button" class="positionEdit" data-position="'+kind+'" aria-label="עריכת '+label+'">'+(allEntries.length?'עריכה · '+money(activeSum):'הוספת נתונים')+'</button></div><div class="positionAddRow"><button type="button" class="primary" data-add-position="'+kind+'">＋ '+(kind==='savings'?'הוספת חיסכון':'הוספת חוב')+'</button></div>'+(legend?'<ul class="positionLegend">'+legend+'</ul>':'')+'</section>';
@@ -461,10 +468,14 @@ function editPositionItem(kind,index){
   const dateFormat=new Intl.DateTimeFormat('he-IL',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Jerusalem'});
   const history=(entry.history||[]).slice().reverse().map(record=>'<li>'+dateFormat.format(new Date(record.at))+' · <bdi>'+money(record.cents)+'</bdi></li>').join('');
   const fields=savings?'<label class="field">סכום חדש בשקלים<input id="positionNewAmount" type="number" step="0.01" min="0" max="999999999" value="'+entry.cents/100+'" required></label><h3>היסטוריית סכומים</h3>'+(history?'<ul class="positionHistory">'+history+'</ul>':'<p class="muted">עדיין אין שינויים קודמים.</p>'):'<p>סכום החוב: <bdi>'+money(entry.cents)+'</bdi></p><label class="field">החוב נפרע<input id="positionRepaid" type="checkbox" '+(entry.repaid?'checked':'')+'></label>';
-  show(escapeText(entry.name),'<form id="positionItemForm">'+fields+'<div class="dialogActions"><button id="positionItemSave" class="primary">שמירה</button></div></form>');
+  const nameField='<label class="field">'+(savings?'שם החיסכון':'שם החוב')+'<input id="positionItemName" maxlength="100" required value="'+escapeText(entry.name)+'"></label>';
+  const visibility=savings?'<label class="field">הסתרה מהגרף<input id="positionHidden" type="checkbox" '+(entry.hidden?'checked':'')+'></label>':'';
+  show(escapeText(entry.name),'<form id="positionItemForm">'+nameField+visibility+fields+'<div class="dialogActions"><button id="positionItemSave" class="primary">שמירה</button></div></form>');
   const button=byId('positionItemSave');
   bindFormAction(byId('positionItemForm'),button,async()=>{
-    const updated=savings?changePositionAmount(entry,Math.round(byId('positionNewAmount').valueAsNumber*100)):{...entry,repaid:byId('positionRepaid').checked};
+    const name=byId('positionItemName').value.trim();
+    if(!name){byId('error').textContent='יש להזין שם.';return;}
+    const updated=savings?{...changePositionAmount(entry,Math.round(byId('positionNewAmount').valueAsNumber*100)),name,hidden:byId('positionHidden').checked}:{...entry,name,repaid:byId('positionRepaid').checked};
     const revised=entries.map((record,entryIndex)=>entryIndex===index?updated:record);
     button.disabled=true;
     try{
