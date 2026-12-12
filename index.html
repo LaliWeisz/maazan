@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
+.reportInsights{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.reportInsight{padding:14px;border-radius:14px;background:#f0f6f1}.reportInsight.up{color:#922c32;background:#fcefeb}.reportInsight.down{color:#23633a}.reportInsight strong{display:block;font-size:21px}
 .annualExpenseTotal{text-align:center;background:#f4f7f1;border:1px solid var(--line);border-radius:16px;margin-top:16px;padding:16px}.annualExpenseTotal h3{margin:0 0 8px}.annualExpenseTotal strong{display:block;font-size:26px;color:#205b4b}
 .positionAddRow{text-align:start;margin:0 0 10px}
 .positionHeader{align-items:center;margin-bottom:6px}.positionHeader h2{margin:0}.positionLegend button{border:0;padding:3px;background:transparent;text-align:start;overflow-wrap:anywhere}.positionLegend button:hover{text-decoration:underline}.positionHistory{padding-inline-start:18px}.positionHistory li{margin-block:6px}
@@ -898,9 +899,58 @@ function renderChargeNotices() {
   const displayedMonths=new Set(periodMonths());
   const reminders=allCharges().filter(charge=>charge.reminder && displayedMonths.has(charge.month+1));
   byId('chargeNotices').innerHTML=(pending.length?'<div class="row notice"><strong>חיובים לא מסווגים לבירור ('+pending.length+')</strong><button id="reviewPending">המשך סיווג</button></div>':'')+(reminders.length?'<div class="row notice"><strong>תזכורות לחיובים ('+reminders.length+')</strong><button id="showReminders">הצגת תזכורות</button></div>':'')+(credit && allCharges().length?'<div class="chargeTools"><button id="showCharges">חיובים שהועלו</button></div>':'');
-  if(pending.length) byId('reviewPending').onclick=()=>choosePendingDocument(pending);
-  if(reminders.length) byId('showReminders').onclick=()=>chargeList(reminders,'תזכורות לחיובים');
+  if(pending.length){
+    const warning=byId('reviewPending').previousElementSibling;
+    warning.textContent='עוד לא מולאו כל החשבונות · '+pending.length+' חיובים לבירור';
+    byId('reviewPending').onclick=()=>choosePendingDocument(pending);
+  }
+  if(reminders.length) byId('showReminders').onclick=()=>showMonthReminders(reminders);
   if(credit && allCharges().length) byId('showCharges').onclick=()=>chargeList(allCharges().filter(charge=>periodMonths().includes(charge.month)),'חיובים שהועלו');
+}
+function showMonthReminders(records){
+  show('תזכורות לחיובים',records.map((charge,index)=>'<div class="chargeCard chargeTools">'+chargeTitle(charge)+'<p class="muted">תזכורת ל'+monthName(charge.month+1)+'</p>'+(charge.note?'<p>'+escapeText(charge.note)+'</p>':'')+'<button type="button" data-dismiss-reminder="'+index+'">כיבוי והסרת התזכורת</button></div>').join('')||'<p>אין תזכורות לתקופה.</p>');
+  modal.querySelectorAll('[data-dismiss-reminder]').forEach(button=>button.onclick=async()=>{
+    const id=records[Number(button.dataset.dismissReminder)].id;
+    button.disabled=true;
+    try{
+      if(await save({...state,charges:allCharges().map(charge=>charge.id===id?{...charge,reminder:false}:charge)})){
+        render();
+        showMonthReminders(records.filter(charge=>charge.id!==id));
+      }
+    }finally{button.disabled=false;}
+  });
+}
+function reportComparison(month){
+  const previous=Array.from({length:12},(_,i)=>month-12+i).filter(candidate=>
+    Object.values(state.months[candidate]||{}).some(entries=>Object.keys(entries).length));
+  const changes=[];
+  function compare(label,read){
+    const current=read(month);
+    const average=previous.length?total(previous.map(read))/previous.length:0;
+    if(current!==average) changes.push({label,current,average,difference:current-average});
+  }
+  const expenses=candidate=>total(categories.slice(1).flatMap((_,i)=>Object.values(values(candidate,i+1))));
+  if(previous.length){
+    categories.slice(1).forEach(([name],index)=>{
+      const category=index+1;
+      const names=new Set([...previous,month].flatMap(candidate=>Object.keys(values(candidate,category))));
+      for(const item of names) compare(name+' · '+item,candidate=>Object.hasOwn(values(candidate,category),item)?values(candidate,category)[item]:0);
+    });
+  }
+  return {previous,changes,expenses:expenses(month),average:previous.length?total(previous.map(expenses))/previous.length:0};
+}
+function showReportInsights(month){
+  const result=reportComparison(month);
+  const leaders=[...result.changes.filter(x=>x.difference>0).sort((a,b)=>b.difference-a.difference).slice(0,3),
+    ...result.changes.filter(x=>x.difference<0).sort((a,b)=>a.difference-b.difference).slice(0,3)];
+  const cards=leaders.map(entry=>'<article class="reportInsight '+(entry.difference>0?'up':'down')+'"><span>'+escapeText(entry.label)+'</span><strong>'+(entry.difference>0?'↑ יותר ב־':'↓ פחות ב־')+money(Math.round(Math.abs(entry.difference)))+'</strong><small>החודש '+money(entry.current)+' · ממוצע '+money(Math.round(entry.average))+'</small></article>').join('');
+  show('דוח '+monthName(month),'<p>סך ההוצאות החודש: <bdi>'+money(result.expenses)+'</bdi></p>'+(result.previous.length?'<p>ממוצע חודשי: <bdi>'+money(Math.round(result.average))+'</bdi> · על סמך '+result.previous.length+' חודשים עם נתונים מתוך 12 החודשים הקודמים.</p><div class="reportInsights">'+(cards||'<p>לא נמצאו הבדלים מול הממוצע.</p>')+'</div>':'<p>עדיין אין נתונים מהחודשים הקודמים להשוואה.</p>'),'settingsDialog');
+}
+function askReportComplete(month){
+  const pending=allCharges().filter(charge=>charge.month===month && !charge.item).length;
+  show('האם סיימת למלא נתונים לדוח '+monthName(month)+'?',(pending?'<p class="notice">עדיין יש '+pending+' חיובים שממתינים לסיווג בחודש הזה.</p>':'')+'<div class="dialogActions"><button type="button" id="reportLater">עוד לא</button><button type="button" id="reportReady" class="primary">כן, הצגת הדוח</button></div>');
+  byId('reportLater').onclick=()=>modal.close();
+  byId('reportReady').onclick=()=>showReportInsights(month);
 }
 function chargeDay(charge) {
   const raw=charge.date?.trim()||'';
@@ -1103,6 +1153,7 @@ function reviewCharge(ids,index=0,manual=null) {
       if(!await save(apply(state),apply)) return;
       render();
       if(index+1<ids.length) reviewCharge(ids,index+1);
+      else if(classify && (manual || !charge.item)) askReportComplete(charge.month);
       else modal.close();
     }catch(error){if(form.isConnected) byId('error').textContent=error.message;}
     finally{done();savingCharge=false;pendingButton.disabled=false;if(form.isConnected) updateSaveButton();}
@@ -1164,7 +1215,13 @@ function annualCategoryDetails(i,months,monthlyMarkup){
   buttons.forEach(button=>button.onclick=()=>{
     const [name,cents]=expenses[Number(button.dataset.annualExpense)];
     buttons.forEach(choice=>choice.setAttribute('aria-pressed',String(choice===button)));
-    byId('annualExpenseTotal').innerHTML='<h3>'+escapeText(name)+'</h3><strong dir="ltr">'+money(cents)+'</strong><small>סך הכול בתקופה שנבחרה</small>';
+    const breakdown=months.map(month=>{
+      const amounts=values(month,i);
+      const charges=allCharges().filter(charge=>charge.month===month && charge.category===i && charge.item===name);
+      if(!Object.hasOwn(amounts,name) && !charges.length) return '';
+      return '<div class="chargeCard chargeTools"><div class="row"><b>'+monthName(month)+'</b><bdi>'+money(amounts[name]||0)+'</bdi></div>'+charges.map(charge=>'<div class="detail">'+chargeTitle(charge)+'</div>').join('')+'</div>';
+    }).join('');
+    byId('annualExpenseTotal').innerHTML='<h3>'+escapeText(name)+'</h3><strong dir="ltr">'+money(cents)+'</strong><small>סך הכול בתקופה שנבחרה</small><details class="expenseDetails"><summary>הצגת פירוט לסעיף</summary>'+(breakdown||'<p>אין תנועות לסעיף בטווח הזה.</p>')+'</details>';
   });
 }
 function details(i) {
@@ -1473,7 +1530,7 @@ function wizard(month,i=0,draft=structuredClone(state.months[month]||{})) {
   },capture);
   const commit=async ()=>{
     if (!capture()) return;
-    if (await save({...state,months:{...state.months,[month]:draft}})) { modal.close(); render(); }
+    if (await save({...state,months:{...state.months,[month]:draft}})) { render();askReportComplete(month); }
   };
   byId('save').onclick=commit;
   byId('amounts').onsubmit=event=>{event.preventDefault();commit();};
