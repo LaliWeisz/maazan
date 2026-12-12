@@ -467,15 +467,19 @@ function editPositionItem(kind,index){
   const savings=kind==='savings';
   const dateFormat=new Intl.DateTimeFormat('he-IL',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Jerusalem'});
   const history=(entry.history||[]).slice().reverse().map(record=>'<li>'+dateFormat.format(new Date(record.at))+' · <bdi>'+money(record.cents)+'</bdi></li>').join('');
-  const fields=savings?'<label class="field">סכום חדש בשקלים<input id="positionNewAmount" type="number" step="0.01" min="0" max="999999999" value="'+entry.cents/100+'" required></label><h3>היסטוריית סכומים</h3>'+(history?'<ul class="positionHistory">'+history+'</ul>':'<p class="muted">עדיין אין שינויים קודמים.</p>'):'<p>סכום החוב: <bdi>'+money(entry.cents)+'</bdi></p><label class="field">החוב נפרע<input id="positionRepaid" type="checkbox" '+(entry.repaid?'checked':'')+'></label>';
+  const amountField='<label class="field">סכום חדש בשקלים<input id="positionNewAmount" type="number" step="0.01" min="0" max="999999999" value="'+entry.cents/100+'" required></label>';
+  const historyMarkup='<h3>היסטוריית סכומים</h3>'+(history?'<ul class="positionHistory">'+history+'</ul>':'<p class="muted">עדיין אין שינויים קודמים.</p>');
+  const repaidField=savings?'':'<label class="field">החוב נפרע<input id="positionRepaid" type="checkbox" '+(entry.repaid?'checked':'')+'></label>';
   const nameField='<label class="field">'+(savings?'שם החיסכון':'שם החוב')+'<input id="positionItemName" maxlength="100" required value="'+escapeText(entry.name)+'"></label>';
   const visibility=savings?'<label class="field">הסתרה מהגרף<input id="positionHidden" type="checkbox" '+(entry.hidden?'checked':'')+'></label>':'';
-  show(escapeText(entry.name),'<form id="positionItemForm">'+nameField+visibility+fields+'<div class="dialogActions"><button id="positionItemSave" class="primary">שמירה</button></div></form>');
+  show(escapeText(entry.name),'<form id="positionItemForm">'+nameField+amountField+visibility+repaidField+historyMarkup+'<div class="dialogActions"><button id="positionItemSave" class="primary">שמירה</button></div></form>');
   const button=byId('positionItemSave');
   bindFormAction(byId('positionItemForm'),button,async()=>{
     const name=byId('positionItemName').value.trim();
     if(!name){byId('error').textContent='יש להזין שם.';return;}
-    const updated=savings?{...changePositionAmount(entry,Math.round(byId('positionNewAmount').valueAsNumber*100)),name,hidden:byId('positionHidden').checked}:{...entry,name,repaid:byId('positionRepaid').checked};
+    const updated={...changePositionAmount(entry,Math.round(byId('positionNewAmount').valueAsNumber*100)),name};
+    if(savings) updated.hidden=byId('positionHidden').checked;
+    else updated.repaid=byId('positionRepaid').checked;
     const revised=entries.map((record,entryIndex)=>entryIndex===index?updated:record);
     button.disabled=true;
     try{
@@ -509,7 +513,7 @@ function editPosition(kind,addOnly=false){
       const entry=originals.get(row);
       const name=row.querySelector('.positionName').value.trim();
       const cents=Math.round(row.querySelector('.positionAmount').valueAsNumber*100);
-      return {...(kind==='savings'?changePositionAmount(entry,cents):{...entry,cents}),name};
+      return {...changePositionAmount(entry,cents),name};
     });
     if(revised.some(entry=>!entry.name)){byId('error').textContent='יש להזין שם לכל פריט.';return;}
     button.disabled=true;
