@@ -828,58 +828,69 @@ async function readWorkbook(bytes,parse=parseStatement,sheetNames=null) {
   if(sheetNames) return batch;
   throw error || new Error('לא נמצאו גיליונות בקובץ ה־Excel.');
 }
-const filePickerMarkup=(accept,id='statementFile',required=true)=>'<label class="filePicker"><strong>↑ בחירת קובץ מהמחשב</strong><span id="'+id+'Name" class="muted">לחצי כאן כדי לבחור את הקובץ</span><input id="'+id+'" type="file" accept="'+accept+'"'+(required?' required':'')+'></label>';
+const filePickerMarkup=(accept,id='statementFile',required=true,multiple=false)=>'<label class="filePicker"><strong>↑ '+(multiple?'בחירת קבצים מהמחשב':'בחירת קובץ מהמחשב')+'</strong><span id="'+id+'Name" class="muted">'+(multiple?'אפשר לבחור כמה קבצים יחד':'לחצי כאן כדי לבחור את הקובץ')+'</span><input id="'+id+'" type="file" accept="'+accept+'"'+(required?' required':'')+(multiple?' multiple':'')+'></label>';
 function bindFilePicker(id='statementFile'){
   const input=byId(id);
-  input.onchange=()=>{byId(id+'Name').textContent=input.files[0]?.name||'לחצי כאן כדי לבחור את הקובץ';};
+  input.onchange=()=>{byId(id+'Name').textContent=Array.from(input.files,file=>file.name).join(' · ')||(input.multiple?'אפשר לבחור כמה קבצים יחד':'לחצי כאן כדי לבחור את הקובץ');};
 }
 function uploadCharges(month,i,draft) {
-  show('העלאת פירוט אשראי או עו״ש','<p class="muted">התנועות שיאושרו יתווספו ל'+monthName(month)+'. אפשר להעלות קובץ Excel ‏(XLSX), CSV או TSV של פירוט אשראי או תנועות עו״ש.</p><form id="uploadForm" class="chargeForm">'+filePickerMarkup('.xlsx,.csv,.tsv')+'<div class="dialogActions"><button type="button" id="entryBack">חזרה</button><button class="primary" id="readFile">הצגת תנועות</button></div></form>');
+  show('העלאת פירוט אשראי או עו״ש','<p class="muted">התנועות שיאושרו יתווספו ל'+monthName(month)+'. אפשר לבחור כמה קובצי XLSX, CSV או TSV יחד.</p><form id="uploadForm" class="chargeForm">'+filePickerMarkup('.xlsx,.csv,.tsv','statementFile',true,true)+'<div class="dialogActions"><button type="button" id="entryBack">חזרה</button><button class="primary" id="readFile">הצגת תנועות</button></div></form>');
   byId('entryBack').onclick=()=>entryMenu(month,i);
   bindFilePicker();
   const form=byId('uploadForm');
   bindFormAction(form,byId('readFile'),async()=>{
-    const file=byId('statementFile').files[0];
-    if(!file) return;
+    const files=Array.from(byId('statementFile').files);
+    if(!files.length) return;
     const button=byId('readFile');
     button.disabled=true;
+    const done=beginBusy('קורא קובצי פירוט…');
+    let filename='';
     try {
-      const bytes=await file.arrayBuffer();
-      let charges;
-      if(/\.xlsx$/i.test(file.name)) charges=await readWorkbook(bytes);
-      else if(/\.(csv|tsv)$/i.test(file.name)){
-        let source;
-        try{source=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
-        catch{source=new TextDecoder('windows-1255').decode(bytes);}
-        charges=parseStatement(source);
-      } else throw new Error('יש לבחור קובץ XLSX, CSV או TSV.');
-      if(form.isConnected && modal.open) await registerCharges(month,charges,draft,file.name);
+      const batch=[];
+      for(const file of files){
+        filename=file.name;
+        const bytes=await file.arrayBuffer();
+        let charges;
+        if(/\.xlsx$/i.test(file.name)) charges=await readWorkbook(bytes);
+        else if(/\.(csv|tsv)$/i.test(file.name)){
+          let source;
+          try{source=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+          catch{source=new TextDecoder('windows-1255').decode(bytes);}
+          charges=parseStatement(source);
+        } else throw new Error('יש לבחור קובץ XLSX, CSV או TSV.');
+        batch.push({filename,charges});
+      }
+      filename='';
+      if(form.isConnected && modal.open) await registerCharges(month,batch,draft);
     } catch(error){
-      if(form.isConnected && modal.open) byId('error').textContent=error.message;
-    } finally{button.disabled=false;}
+      if(form.isConnected && modal.open) byId('error').textContent=(filename?filename+' · ':'')+error.message;
+    } finally{done();button.disabled=false;}
   });
 }
 const allCharges=()=>state.charges||[];
-async function registerCharges(month,charges,draft,filename) {
+async function registerCharges(month,batch,draft) {
   const records=allCharges().slice();
   const known=new Set(records.filter(charge=>charge.month===month).map(charge=>charge.id));
-  const occurrences=new Map();
-  const chargeIds=[];
-  for(const charge of charges){
-    const fingerprint=JSON.stringify([charge.name,charge.cents,charge.date,charge.time,charge.card,...(charge.bank?[charge.bank.direction,charge.bank.reference]:[])]);
-    const occurrence=(occurrences.get(fingerprint)||0)+1;
-    occurrences.set(fingerprint,occurrence);
-    const legacyId=fingerprint+'#'+occurrence;
-    const id=known.has(legacyId)?legacyId:month+':'+legacyId;
-    chargeIds.push(id);
-    if(!known.has(id)) records.push({...charge,id,month});
+  const nextUploads=[...(state.uploads||[])];
+  const uploadedIds=new Set();
+  for(const {filename,charges} of batch){
+    const occurrences=new Map();
+    const chargeIds=[];
+    for(const charge of charges){
+      const fingerprint=JSON.stringify([charge.name,charge.cents,charge.date,charge.time,charge.card,...(charge.bank?[charge.bank.direction,charge.bank.reference]:[])]);
+      const occurrence=(occurrences.get(fingerprint)||0)+1;
+      occurrences.set(fingerprint,occurrence);
+      const legacyId=fingerprint+'#'+occurrence;
+      const id=known.has(legacyId)?legacyId:month+':'+legacyId;
+      chargeIds.push(id);
+      uploadedIds.add(id);
+      if(!known.has(id)){records.push({...charge,id,month});known.add(id);}
+    }
+    const matching=nextUploads.some(upload=>upload.month===month && upload.filename===filename && upload.chargeIds.length===chargeIds.length && upload.chargeIds.every(id=>chargeIds.includes(id)));
+    if(!matching) nextUploads.push({month,filename,chargeIds});
   }
-  const uploads=state.uploads||[];
-  const matching=uploads.some(upload=>upload.month===month && upload.filename===filename && upload.chargeIds.length===chargeIds.length && upload.chargeIds.every(id=>chargeIds.includes(id)));
-  const nextUploads=matching?uploads:[...uploads,{month,filename,chargeIds}];
   if(!await save({...state,charges:records,uploads:nextUploads,months:{...state.months,[month]:draft}})) return;
   render();
-  const uploadedIds=new Set(chargeIds);
   const pending=records.filter(charge=>uploadedIds.has(charge.id) && !charge.item);
   if(pending.length) reviewCharge(pending.map(charge=>charge.id));
   else chargeList(records.filter(charge=>charge.month===month),'חיובים שהועלו');
