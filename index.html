@@ -682,9 +682,9 @@ function chooseRange() {
     render();
   };
 }
-function parseStatement(source,{excel=false}={}) {
-  const lines=source.replace(/^\uFEFF/,'').split(/\r?\n/);
-  const normalize=value=>value.toLowerCase().replace(/[״"'׳()\s_–-]/g,'');
+function parseStatement(source,{excel=false,worksheetRows=null}={}) {
+  const lines=worksheetRows||source.replace(/^\uFEFF/,'').split(/\r?\n/);
+  const normalize=value=>value.toLowerCase().replace(/[״"'׳()\s_–\-\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'');
   const descriptions=['שם בית העסק','שם בית עסק','בית עסק','בית העסק','תיאור','שם עסקה','תיאור העסקה','תיאור התנועה','פרטי תנועה','merchant','description'].map(normalize);
   const amounts=['סכום לתשלום','סכום לחיוב','סכום חיוב','סכום החיוב','סכום בש״ח','סכום','amount','charged amount','billing amount'].map(normalize);
   const dates=['תאריך','תאריך עסקה','תאריך העסקה','תאריך חיוב','date','transaction date'].map(normalize);
@@ -704,8 +704,9 @@ function parseStatement(source,{excel=false}={}) {
   }
   for(const separator of excel?['\t']:[',',';','\t']){
     for(let index=0;index<lines.length;index++){
-      if(!lines[index].includes(separator)) continue;
-      const header=fields(lines[index],separator).map(normalize);
+      if(!worksheetRows && !lines[index].includes(separator)) continue;
+      const cellsAt=row=>worksheetRows?Array.from(lines[row],value=>String(value??'').trim()):fields(lines[row],separator);
+      const header=cellsAt(index).map(normalize);
       const merchant=header.findIndex(name=>descriptions.includes(name));
       const amount=amounts.map(name=>header.indexOf(name)).find(column=>column>=0);
       const bankAmount=header.findIndex(name=>['זכות/חובה','חובה/זכות','סכוםתנועה'].includes(name.replace(/₪/g,'')));
@@ -718,12 +719,13 @@ function parseStatement(source,{excel=false}={}) {
       if(merchant<0 || amountColumn===undefined || amountColumn<0) continue;
       const isCal=header[merchant]==='שםביתעסק' && header.includes('מועדחיוב') && header.includes('סוגעסקה');
       const notes=header.indexOf('הערות');
-      const calCard=isCal?lines.slice(0,index).join(' ').match(/לכרטיס\s+[^"\r\n]*?\b(\d{4})\b/)?.[1]||'':'';
+      const calCard=isCal?lines.slice(0,index).flat().join(' ').match(/לכרטיס\s+[^"\r\n]*?\b(\d{4})\b/)?.[1]||'':'';
       const charges=[];
       let summaryPending=false;
       for(let row=index+1;row<lines.length;row++){
-        if(!lines[row].trim()) continue;
-        const cells=fields(lines[row],separator);
+        if(!worksheetRows && !lines[row].trim()) continue;
+        const cells=cellsAt(row);
+        if(!cells.some(Boolean)) continue;
         const name=cells[merchant];
         if(isCal && /^סהכעסקאותבגיליוןזה:?$/.test(normalize(name||''))) break;
         const isSummary=label=>['סהכ','סךהכל','סךהכול','total','grandtotal'].includes(normalize(label));
@@ -825,7 +827,7 @@ async function readWorkbook(bytes,parse=parseStatement,sheetNames=null) {
     }
     try{
       if(parse!==parseStatement) return parse(rows);
-      return parse(rows.map(row=>row.map(cell=>'"'+cell.replace(/[\r\n]+/g,' ').replace(/"/g,'""')+'"').join('\t')).join('\n'),{excel:true});
+      return parse('',{excel:true,worksheetRows:rows});
     }
     catch(problem){error=problem;}
   }
