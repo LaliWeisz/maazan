@@ -6,7 +6,7 @@
 <title>מאזן · הוצאות והכנסות</title>
 <style>
 .entryMenuDialog[open]{display:flex;flex-direction:column}.entryMenuDialog .entryMenu{display:flex;flex:1 0 auto;flex-direction:column;width:100%}.entryMenuDialog .entryMenuActions{margin-top:auto;padding-block-start:14px;border-top:1px solid var(--line)}.entryMenuDialog #error:empty{display:none}
-.reminderGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:10px;margin-block:10px 16px}.reminderCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 16px;border:1px solid #cbded5;border-inline-start:4px solid #398473;border-radius:16px;background:linear-gradient(125deg,#eaf5ef,#fff);color:#183d34}.reminderCard p{margin:0;line-height:1.55;overflow-wrap:anywhere}.reminderCard small{display:block;margin-top:4px;color:#48665d;overflow-wrap:anywhere}.reminderOff{display:grid;place-items:center;width:40px;height:40px;padding:0;color:#246453;border-color:#bfd8cd;background:#f8fcfa}.reminderOff svg{width:20px;height:20px}.reminderOff:hover{background:#dbeee5}
+.reminderGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;margin-block:10px 16px}.reminderCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 16px;border:1px solid #8cc9c9;border-inline-start:5px solid #207d81;border-radius:16px;background:linear-gradient(125deg,#ccefee,#effaf8);color:#123d42;box-shadow:0 4px 12px #174f5414}.reminderCard p{margin:0;line-height:1.55;overflow-wrap:anywhere}.reminderCard small{display:block;margin-top:4px;color:#48665d;overflow-wrap:anywhere}.reminderOff{display:grid;place-items:center;width:40px;height:40px;padding:0;color:#246453;border-color:#bfd8cd;background:#f8fcfa}.reminderOff svg{width:20px;height:20px}.reminderOff:hover{background:#dbeee5}
 .chargeAccessoryRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-block:12px}.chargeAccessoryRow #chargeNote{width:100%;min-height:44px;height:44px;resize:vertical}.chargeAccessory{position:relative;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#205b4b;cursor:pointer}.chargeAccessory:hover,.chargeAccessory:focus-within{border-color:var(--green)}.chargeAccessory:focus-within{outline:2px solid var(--green);outline-offset:2px}.chargeAccessory:has(input:checked),.chargeAccessory.hasReceipt{background:#deefe6;border-color:#83b49f}.chargeAccessory svg{width:22px;height:22px}.chargeForm .chargeAccessory input{position:absolute;width:1px!important;height:1px;padding:0;opacity:0;pointer-events:none}
 .chargeHeading .chargeDelete{display:inline-grid;place-items:center;width:29px;height:29px;flex:none;padding:0;color:#922c32;border-color:#e3c5c7;background:#fff}.chargeHeading .chargeDelete:hover{background:#fce9e7}.chargeDelete svg{width:15px;height:15px}.chargeHeading .chargeAmountTools{display:flex;align-items:center;gap:7px}
 .uploadedFiles .uploadCards{display:grid;gap:9px;max-height:min(280px,40dvh);padding:3px}.uploadedFiles .uploadCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0;padding:10px 12px;background:#fff;border:1px solid #dce8df;border-radius:14px;box-shadow:0 2px 5px #205b4b0a}.uploadedFiles .uploadName{display:flex;align-items:center;gap:9px;min-width:0;color:#1c3f36;font-weight:400;text-align:start}.uploadedFiles button.uploadName{padding:0;border:0;background:transparent}.uploadedFiles button.uploadName:hover{color:#23735f;text-decoration:none}.uploadName bdi{overflow-wrap:anywhere}.uploadDocument{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#e7f2eb;color:#287763}.uploadDocument svg{width:18px;height:18px}.uploadMeter{grid-column:1/-1;display:flex;align-items:center;gap:8px}.uploadTrack{display:block;flex:1;height:5px;border-radius:999px;background:#e8efeb;overflow:hidden}.uploadTrack i{display:block;height:100%;background:#308674;border-radius:inherit}.uploadCount{font-variant-numeric:tabular-nums;white-space:nowrap}.uploadedFiles .uploadCard .fileStatus{align-self:center}
@@ -74,9 +74,9 @@ main{max-width:none}main>:not(#dashboard),#dashboard>.summary,#dashboard>.panel{
 .viewTools .iconButton{width:45px;height:45px;padding:0;display:grid;place-items:center}.viewTools .iconButton svg{width:23px;height:23px}#exportExcel.iconButton{color:#23633a}
 .uploadedFiles{margin:10px 0 0}.uploadedFiles h3{font-size:16px;margin:0 0 5px}.uploadedFiles ul{list-style:none;margin:0;padding:0;max-height:140px;overflow-y:auto}.uploadedFiles li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.uploadedFiles li span:first-child{overflow-wrap:anywhere;min-width:0}.fileStatus{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border-radius:999px;padding:3px 9px;font-size:13px;font-weight:600}.fileStatus::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.statusNew{background:#fce9e7;color:#922c32}.statusProgress{background:#fff0da;color:#8a490b}.statusComplete{background:#e3f2e7;color:#23633a}
 .uploadedFiles .fileLink{padding:3px 6px;border:0;border-radius:6px;background:transparent;text-align:start;color:#205b4b;text-decoration:underline;overflow-wrap:anywhere;min-width:0}.fileReviewOptions{display:grid;gap:8px}.fileReviewOptions button{display:flex;justify-content:space-between;gap:10px;text-align:start;border-radius:12px}.fileReviewOptions span{overflow-wrap:anywhere}.fileReviewOptions small{flex:none}
-#cloudToolbar[hidden]{display:none}#cloudGate{padding:24px}#cloudGate input{width:min(68%,320px)}#cloudGate h1{font-size:32px}
+#localDataToolbar[hidden],#cloudToolbar[hidden]{display:none}#cloudGate{padding:24px}#cloudGate input{width:min(68%,320px)}#cloudGate h1{font-size:32px}
 select{font:inherit;color:inherit;background:#fff;border:1px solid #a9bcb2;border-radius:8px;padding:8px;min-width:0}.rangeFields{display:flex;gap:8px;flex-wrap:wrap}.chargeForm .field input,.chargeForm .field select{width:min(60%,270px)}.chargeForm input[type=file]{width:100%}.chargeCard{padding:14px;border-radius:16px;background:#f5f7f3}.chargeCard strong{display:block;font-size:20px}
-.chargeHeading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:20px;font-weight:700}.chargeHeading b{white-space:nowrap}.notice{margin-top:14px;padding:10px 14px;border:1px solid #dac593;border-radius:14px;background:#fff5dc}.categoryChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:9px;margin:14px 0}.categoryChoices button{display:grid;justify-items:center;align-content:start;gap:4px;padding:3px;border:0;background:transparent;text-align:center;font-size:13px}.categoryChoices .icon{width:45px;height:45px;border-radius:50%;margin:0}.categoryChoices [aria-pressed=true] .icon{outline:2px solid var(--green);outline-offset:2px}.chargeForm textarea{font:inherit;color:inherit;width:65%;min-height:56px;border:1px solid #a9bcb2;border-radius:8px;padding:8px}.chargeForm .field input[type=checkbox]{width:auto}.chargeForm .field input[type=file]{width:min(65%,270px)}.chargeTools{margin:10px 0}
+.chargeHeading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:20px;font-weight:700}.chargeHeading b{white-space:nowrap}.notice{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid #edab71;border-inline-start:5px solid #c35314;border-radius:16px;background:linear-gradient(115deg,#ffe0b8,#fff5e8);color:#6f2d12;box-shadow:0 4px 12px #81380012}.noticeCopy{display:flex;flex:1 1 225px;align-items:center;gap:10px;min-width:0}.notice button{background:#9d370e;border-color:#9d370e;color:white}.notice button:hover{background:#802909}.noticeEmblem{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;color:white;background:#ac430f}.noticeEmblem svg{width:21px;height:21px}.reminderEmblem{background:#175f65}.reminderCopy{display:flex;align-items:flex-start;gap:10px;min-width:0}.categoryChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:9px;margin:14px 0}.categoryChoices button{display:grid;justify-items:center;align-content:start;gap:4px;padding:3px;border:0;background:transparent;text-align:center;font-size:13px}.categoryChoices .icon{width:45px;height:45px;border-radius:50%;margin:0}.categoryChoices [aria-pressed=true] .icon{outline:2px solid var(--green);outline-offset:2px}.chargeForm textarea{font:inherit;color:inherit;width:65%;min-height:56px;border:1px solid #a9bcb2;border-radius:8px;padding:8px}.chargeForm .field input[type=checkbox]{width:auto}.chargeForm .field input[type=file]{width:min(65%,270px)}.chargeTools{margin:10px 0}
 .add[hidden]{display:none}.newItemButton{margin-top:12px}
 dialog.entryDialog{width:min(1120px,calc(100% - 20px));max-height:96dvh}.entryDialog #amounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));column-gap:20px;margin-top:8px}.entryDialog #amounts input{width:min(42%,135px)}.entryDialog #amounts .field span{overflow-wrap:anywhere}
 .settingsColumns{display:grid;grid-template-columns:minmax(116px,28%) minmax(0,1fr);gap:clamp(12px,3vw,32px);align-items:start}.settingsCategories{display:grid;gap:3px;border-inline-end:1px solid var(--line);padding-inline-end:8px}.settingsCategories button{display:flex;align-items:center;text-align:start;gap:5px;border:1px solid transparent;padding:4px 7px;line-height:1.25}.settingsCategories button[aria-pressed=true]{background:#e8f1e8;border-color:#cfdfd2;font-weight:700}.settingsCategories .icon{flex:none;width:26px;height:26px;margin:0}.settingsColumns h3{margin:4px 0}.settingsColumns .detail span{overflow-wrap:anywhere}.settingsColumns .detail button{flex:none;padding:6px 10px}
@@ -88,7 +88,8 @@ dialog.settingsListDialog{width:min(1260px,calc(100% - 24px));height:calc(94dvh 
 <section id="cloudGate" class="panel" style="max-width:540px;margin-inline:auto" hidden aria-live="polite"></section>
 <main id="appMain" hidden>
 <div id="localCloudLink" class="notice" hidden><button type="button" id="openLocalLogin" class="primary">פתיחת מאזן עם Google</button></div>
-<div id="cloudToolbar" class="row" hidden><span id="cloudStatus" class="muted" role="status"></span><button id="cloudMigrate" hidden>העברת נתונים מהדפדפן</button><button id="cloudRefresh">רענון מהענן</button><button id="cloudSignOut">התנתקות</button></div>
+<div id="cloudToolbar" class="row" hidden><span id="cloudStatus" class="muted" role="status"></span><button id="cloudMigrate" hidden>העברת נתונים מהדפדפן</button><button type="button" id="downloadBackup">הורדת גיבוי מלא</button><button id="cloudRefresh">רענון מהענן</button><button id="cloudSignOut">התנתקות</button></div>
+<div id="localDataToolbar" class="row" hidden><button type="button" id="chooseDataFolder">בחירת תיקיית נתונים</button><button type="button" id="importBackup" disabled>ייבוא גיבוי מלא</button><input type="file" id="backupFile" accept=".json,application/json" hidden><span id="localDataStatus" role="status"></span></div>
 <div class="row"><h1>הוצאות ואשראי</h1><button class="toolbarButton" id="settings"><span aria-hidden="true">⚙</span> הגדרת סוגי הוצאות</button></div>
 <p class="subtitle muted">מאזן חודשי של הכנסות והוצאות לפי קטגוריות</p>
 <div class="viewToolbar"><div class="viewSwitch" aria-label="סוג תצוגה"><button id="monthly">מאזן חודשי</button><button id="credit">פירוט אשראי</button></div><div class="viewTools"><button type="button" id="openChargeSearch" class="iconButton" title="חיפוש חיובים" aria-label="חיפוש חיובים"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg></button><button type="button" id="exportExcel" class="iconButton" title="ייצוא נתונים לאקסל" aria-label="ייצוא נתונים לאקסל"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H10 M13 8h5 M13 12h5 M13 16h5"/><rect x="2" y="6" width="10" height="12" rx="2" fill="currentColor"/><path d="m5 9 4 6m0-6-4 6" stroke="#fff"/></svg></button><button type="button" id="resetMonth" class="dangerButton iconButton" title="איפוס נתוני החודש" aria-label="איפוס נתוני החודש"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 10v7 M14 10v7"/></svg></button></div></div>
@@ -99,6 +100,7 @@ dialog.settingsListDialog{width:min(1260px,calc(100% - 24px));height:calc(94dvh 
     <div class="viewSwitch periodSwitch" role="group" aria-label="תקופת תצוגה"><button id="monthMode">תצוגה חודשית</button><button id="annual">תצוגה שנתית</button></div>
   </div>
 </div>
+<div id="dashboardReminders" aria-live="polite"></div>
 <div id="dashboard"></div>
 </main>
 <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
@@ -124,6 +126,8 @@ const driveClientId='170950573531-ef1fm5nndjhvncooqjog76f2uovnko4p.apps.googleus
 const driveScope='https://www.googleapis.com/auth/drive.appdata';
 const driveName='maazan-data.json';
 let driveClient,driveToken,driveFile,cloudRevision,cloudBusy=false,cloudStale=false;
+const localDataName="maazan-data.json";
+let dataFolder, folderSnapshot, localDataBusy=false, folderReady=false;
 let state = {months:{}, custom:{}};
 if(!cloudMode) try { state = JSON.parse(localStorage.getItem(storageKey)) || state; } catch {}
 const parts = new Intl.DateTimeFormat('en',{timeZone:'Asia/Jerusalem',year:'numeric',month:'numeric'}).formatToParts(new Date());
@@ -404,6 +408,23 @@ async function persistState(nextState,reapply) {
       byId('cloudStatus').textContent=output.textContent;
       return false;
     }finally{cloudBusy=false;}
+  }
+  if(dataFolder || localDataBusy){
+    if(!folderReady || localDataBusy){
+      showLocalDataStatus('פתחי את תיקיית הנתונים לפני השמירה, או המתיני לסיום הפעולה.',true);
+      return false;
+    }
+    localDataBusy=true;
+    try{
+      await writeFolderSnapshot(nextState);
+      state=nextState;
+      showLocalDataStatus('נשמר בתיקייה '+dataFolder.name);
+      byId('importBackup').disabled=true;
+      return true;
+    }catch(error){
+      showLocalDataStatus(error.message,true);
+      return false;
+    }finally{localDataBusy=false;}
   }
   try { localStorage.setItem(storageKey,JSON.stringify(nextState)); state=nextState; return true; }
   catch { byId('error').textContent='לא ניתן היה לשמור בדפדפן. בדקו שהאחסון המקומי זמין.'; return false; }
@@ -1036,16 +1057,17 @@ function renderChargeNotices() {
   const pending=pendingMonthSummary(selected);
   const displayedMonths=new Set(periodMonths());
   const reminders=allCharges().filter(charge=>charge.reminder && displayedMonths.has(charge.month+1));
-  byId('chargeNotices').innerHTML=(pending.chargeCount?'<div class="row notice"><strong>עוד לא מולאו כל החשבונות · '+pending.fileCount+' קבצים עם '+pending.chargeCount+' חיובים פתוחים שלא סווגו</strong><button id="reviewPending">המשך סיווג</button></div>':'')+(reminders.length?'<section class="reminderGrid" aria-label="תזכורות לחיובים">'+reminderCards(reminders)+'</section>':'')+(credit && allCharges().length?'<div class="chargeTools"><button id="showCharges">חיובים שהועלו</button></div>':'');
+  byId('chargeNotices').innerHTML=(pending.chargeCount?'<div class="row notice"><div class="noticeCopy"><span class="noticeEmblem warningEmblem"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.7 20h18.6L12 3ZM12 9v4m0 3h.01"/></svg></span><strong>עוד לא מולאו כל החשבונות · '+pending.fileCount+' קבצים עם '+pending.chargeCount+' חיובים פתוחים שלא סווגו</strong></div><button id="reviewPending">המשך סיווג</button></div>':'')+(credit && allCharges().length?'<div class="chargeTools"><button id="showCharges">חיובים שהועלו</button></div>':'');
   if(pending.chargeCount) byId('reviewPending').onclick=()=>choosePendingDocument(pending.options);
+  byId('dashboardReminders').innerHTML=reminders.length?'<section class="reminderGrid" aria-label="תזכורות לחיובים">'+reminderCards(reminders)+'</section>':'';
   if(reminders.length) bindReminderActions(reminders);
   if(credit && allCharges().length) byId('showCharges').onclick=()=>chargeList(allCharges().filter(charge=>periodMonths().includes(charge.month)),'חיובים שהועלו');
 }
 function reminderCards(records){
-  return records.map((charge,index)=>'<article class="reminderCard"><div><p>תזכורת לחיוב עבור <strong><bdi>'+escapeText(charge.name)+'</bdi></strong> בסך <strong><bdi>'+money(charge.cents)+'</bdi></strong> בחודש <strong>'+monthName(charge.month+1)+'</strong></p>'+(charge.note?'<small>'+escapeText(charge.note)+'</small>':'')+'</div><button type="button" class="reminderOff" data-dismiss-reminder="'+index+'" title="כיבוי התזכורת" aria-label="כיבוי התזכורת"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20a2 2 0 0 0 4 0M3 3l18 18"/></svg></button></article>').join('');
+  return records.map((charge,index)=>'<article class="reminderCard"><div class="reminderCopy"><span class="noticeEmblem reminderEmblem"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20a2 2 0 0 0 4 0"/></svg></span><div><p>תזכורת לחיוב עבור <strong><bdi>'+escapeText(charge.name)+'</bdi></strong> בסך <strong><bdi>'+money(charge.cents)+'</bdi></strong> בחודש <strong>'+monthName(charge.month+1)+'</strong></p>'+(charge.note?'<small>'+escapeText(charge.note)+'</small>':'')+'</div></div><button type="button" class="reminderOff" data-dismiss-reminder="'+index+'" title="כיבוי התזכורת" aria-label="כיבוי התזכורת"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20a2 2 0 0 0 4 0M3 3l18 18"/></svg></button></article>').join('');
 }
 function bindReminderActions(records){
-  const buttons=byId('chargeNotices').querySelectorAll('[data-dismiss-reminder]');
+  const buttons=byId('dashboardReminders').querySelectorAll('[data-dismiss-reminder]');
   buttons.forEach(button=>button.onclick=async()=>{
     const id=records[Number(button.dataset.dismissReminder)].id;
     buttons.forEach(control=>control.disabled=true);
@@ -1873,6 +1895,128 @@ byId('exportExcel').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 };
 const emptyState=()=>({months:{},custom:{}});
+function backupSnapshot(text){
+  const snapshot=JSON.parse(text);
+  const object=value=>value && typeof value==='object' && !Array.isArray(value);
+  if(!object(snapshot) || !object(snapshot.months) || !object(snapshot.custom))
+    throw new Error('הקובץ אינו גיבוי מלא של מאזן.');
+  return normalizeExpenseRules(snapshot);
+}
+byId('downloadBackup').onclick=async event=>{
+  const button=event.currentTarget;
+  if(cloudBusy || !driveToken) return;
+  button.disabled=true;
+  const done=beginBusy('מוריד גיבוי מלא מדרייב…');
+  try{
+    const file=await findDriveFile();
+    if(!file) throw new Error('טרם נשמרו נתונים בדרייב.');
+    const snapshot=await (await driveRequest('/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media')).text();
+    backupSnapshot(snapshot);
+    const url=URL.createObjectURL(new Blob([snapshot],{type:'application/json'}));
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=localDataName;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(error){byId('cloudStatus').textContent='הורדת הגיבוי נכשלה. '+error.message;}
+  finally{button.disabled=false;done();}
+};
+function showLocalDataStatus(message,error=false){
+  byId('localDataStatus').textContent=message;
+  if(error && byId('error')) byId('error').textContent=message;
+}
+function folderPreference(mode,operation){
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open('maazan-folder',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('settings');
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+      const db=request.result;
+      const transaction=db.transaction('settings',mode);
+      const result=operation(transaction.objectStore('settings'));
+      transaction.oncomplete=()=>{db.close();resolve(result.result);};
+      transaction.onabort=()=>{db.close();reject(transaction.error);};
+    };
+  });
+}
+async function readFolderSnapshot(folder){
+  try{
+    const file=await folder.getFileHandle(localDataName);
+    return await (await file.getFile()).text();
+  }catch(error){
+    if(error.name==='NotFoundError') return null;
+    throw error;
+  }
+}
+async function writeFolderSnapshot(snapshot){
+  const folder=dataFolder;
+  const write=async()=>{
+    if(await readFolderSnapshot(folder)!==folderSnapshot)
+      throw new Error('קובץ הנתונים השתנה. בחרי שוב את התיקייה כדי לטעון אותו.');
+    const text=JSON.stringify(snapshot);
+    const file=await folder.getFileHandle(localDataName,{create:true});
+    const stream=await file.createWritable();
+    try{await stream.write(text);await stream.close();}
+    catch(error){await stream.abort().catch(()=>{});throw error;}
+    folderSnapshot=text;
+  };
+  if(navigator.locks) await navigator.locks.request('maazan-local-data',write);
+  else await write();
+}
+async function openDataFolder(folder){
+  const snapshot=await readFolderSnapshot(folder);
+  if(snapshot!==null) state=backupSnapshot(snapshot);
+  dataFolder=folder;
+  folderSnapshot=snapshot;
+  folderReady=true;
+  byId('importBackup').disabled=snapshot!==null;
+  showLocalDataStatus(snapshot===null?'התיקייה ריקה. אפשר לייבא גיבוי מלא או להתחיל להזין נתונים.':'תיקיית נתונים: '+folder.name);
+  render();
+}
+byId('chooseDataFolder').onclick=async()=>{
+  if(localDataBusy) return;
+  if(!window.showDirectoryPicker){
+    showLocalDataStatus('בחירת תיקייה אינה זמינה בדפדפן הזה. פתחי את הקובץ ב־Edge או Chrome.',true);
+    return;
+  }
+  localDataBusy=true;
+  try{
+    const folder=await window.showDirectoryPicker({mode:'readwrite',id:'maazan-data'});
+    await openDataFolder(folder);
+    try{await folderPreference('readwrite',store=>store.put(folder,'folder'));}
+    catch{showLocalDataStatus('התיקייה מחוברת. ייתכן שתצטרכי לבחור אותה שוב בפתיחה הבאה.');}
+  }catch(error){
+    if(error.name!=='AbortError') showLocalDataStatus('פתיחת התיקייה נכשלה. '+error.message,true);
+  }finally{localDataBusy=false;}
+};
+byId('importBackup').onclick=()=>byId('backupFile').click();
+byId('backupFile').onchange=async event=>{
+  const input=event.currentTarget;
+  const file=input.files[0];
+  input.value='';
+  if(!file || !folderReady || localDataBusy || folderSnapshot!==null) return;
+  localDataBusy=true;
+  try{
+    const snapshot=backupSnapshot(await file.text());
+    await writeFolderSnapshot(snapshot);
+    state=snapshot;
+    byId('importBackup').disabled=true;
+    showLocalDataStatus('הגיבוי נטען ונשמר בתיקייה '+dataFolder.name);
+    render();
+  }catch(error){showLocalDataStatus('ייבוא הגיבוי נכשל. '+error.message,true);}
+  finally{localDataBusy=false;}
+};
+async function restoreDataFolder(){
+  localDataBusy=true;
+  try{
+    const folder=await folderPreference('readonly',store=>store.get('folder'));
+    if(!folder) return;
+    dataFolder=folder;
+    if(await folder.queryPermission({mode:'readwrite'})==='granted') await openDataFolder(folder);
+    else showLocalDataStatus('כדי לטעון את הנתונים, בחרי שוב את התיקייה '+folder.name+'.');
+  }catch(error){showLocalDataStatus('פתיחת תיקיית הנתונים נכשלה. '+error.message,true);}
+  finally{localDataBusy=false;}
+}
 function gate(content) {
   byId('appMain').hidden=true;
   byId('cloudGate').hidden=false;
@@ -1944,6 +2088,7 @@ function showDriveLogin(){
   modal.innerHTML='';
   byId('dashboard').innerHTML='';
   byId('chargeNotices').innerHTML='';
+  byId('dashboardReminders').innerHTML='';
   state=emptyState();
   driveToken=driveFile=cloudRevision=undefined;
   gate('<h1>התחברות למאזן</h1><p>החיובים והקבלות נשמרים בתיקייה הפרטית של מאזן ב־Google Drive.</p><button id="connectDrive" class="primary">התחברות עם Google</button>');
@@ -1974,6 +2119,8 @@ function showLocalDashboard() {
   try{state=normalizeExpenseRules(JSON.parse(localStorage.getItem(storageKey))||state);}catch{}
   byId('cloudGate').hidden=true;
   byId('cloudToolbar').hidden=true;
+  byId('localDataToolbar').hidden=false;
+  void restoreDataFolder();
   byId('localCloudLink').hidden=false;
   byId('openLocalLogin').onclick=()=>window.open('https://laliweisz.github.io/maazan/','_blank','noopener');
   byId('appMain').hidden=false;
