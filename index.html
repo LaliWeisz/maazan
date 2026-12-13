@@ -761,6 +761,30 @@ function parseStatement(source,{excel=false,worksheetRows=null}={}) {
   }
   throw new Error('לא נמצאו עמודות פירוט אשראי או תנועות עו״ש. חפשו עמודות של שם בית עסק וסכום לחיוב או תיאור התנועה וזכות/חובה.');
 }
+function convertCalWorksheet(rows){
+  const normalize=value=>String(value??'').replace(/[\p{White_Space}\p{Cf}"״׳']/gu,'');
+  const summary=rows.findIndex(row=>/^סהכעסקאותבגיליוןזה:?$/.test(normalize(row[1])));
+  if(summary<0) return null;
+  const header=rows.findIndex((row,index)=>index<summary && normalize(row[0]).includes('תאריך') && /ביתה?עסק/.test(normalize(row[1])));
+  if(header<0) return null;
+  const card=rows.slice(0,header).flat().join(' ').match(/לכרטיס\s+[^"\r\n]*?\b(\d{4})\b/)?.[1]||'';
+  const details=rows.slice(header+1,summary).filter(row=>row.some(cell=>String(cell??'').trim()));
+  if(!details.length) throw new Error('לא נמצאו עסקאות בגיליון כאל.');
+  const cleanAmount=value=>String(value??'').replace(/[₪,\s]/g,'').replace(/−/g,'-').replace(/^\((.+)\)$/,'-$1');
+  const normalized=[['תאריך עסקה','שם בית העסק','סכום לחיוב','4 ספרות אחרונות של כרטיס האשראי']];
+  for(const row of details){
+    if(!String(row[0]??'').trim() || !String(row[1]??'').trim() || !cleanAmount(row[2])){
+      throw new Error('נמצאה עסקה לא מלאה בפירוט כאל. הייבוא נעצר לפני שמירה.');
+    }
+    normalized.push([row[0],row[1],cleanAmount(row[2]),card]);
+  }
+  const charges=parseStatement('',{excel:true,worksheetRows:normalized});
+  const expected=cleanAmount(rows[summary][2]);
+  if(!expected || !Number.isFinite(Number(expected)) || charges.reduce((sum,charge)=>sum+charge.cents,0)!==Math.round(Number(expected)*100)){
+    throw new Error('סכום העסקאות בקובץ כאל לא תואם לשורת הסיכום. הייבוא נעצר לפני שמירה.');
+  }
+  return charges.map((charge,index)=>({...charge,...(details[index][5]?{note:details[index][5]}:{})}));
+}
 async function readWorkbook(bytes,parse=parseStatement,sheetNames=null) {
   const view=new DataView(bytes);
   const data=new Uint8Array(bytes);
@@ -827,7 +851,12 @@ async function readWorkbook(bytes,parse=parseStatement,sheetNames=null) {
     }
     try{
       if(parse!==parseStatement) return parse(rows);
-      return parse('',{excel:true,worksheetRows:rows});
+      try{return parse('',{excel:true,worksheetRows:rows});}
+      catch(problem){
+        const converted=convertCalWorksheet(rows);
+        if(converted) return converted;
+        throw problem;
+      }
     }
     catch(problem){error=problem;}
   }
@@ -840,7 +869,7 @@ function bindFilePicker(id='statementFile'){
   input.onchange=()=>{byId(id+'Name').textContent=Array.from(input.files,file=>file.name).join(' · ')||(input.multiple?'אפשר לבחור כמה קבצים יחד':'לחצי כאן כדי לבחור את הקובץ');};
 }
 function uploadCharges(month,i,draft) {
-  show('העלאת פירוט אשראי או עו״ש','<p class="muted">התנועות שיאושרו יתווספו ל'+monthName(month)+'. אפשר לבחור כמה קובצי XLSX, CSV או TSV יחד.</p><form id="uploadForm" class="chargeForm">'+filePickerMarkup('.xlsx,.csv,.tsv','statementFile',true,true)+'<div class="dialogActions"><button type="button" id="entryBack">חזרה</button><button class="primary" id="readFile">הצגת תנועות</button></div></form>');
+  show('העלאת פירוט אשראי או עו״ש','<p class="muted">התנועות שיאושרו יתווספו ל'+monthName(month)+'. אפשר לבחור כמה קובצי XLSX, CSV או TSV יחד. המרה אוטומטית זמינה לפירוט כאל.</p><form id="uploadForm" class="chargeForm">'+filePickerMarkup('.xlsx,.csv,.tsv','statementFile',true,true)+'<div class="dialogActions"><button type="button" id="entryBack">חזרה</button><button class="primary" id="readFile">הצגת תנועות</button></div></form>');
   byId('entryBack').onclick=()=>entryMenu(month,i);
   bindFilePicker();
   const form=byId('uploadForm');
