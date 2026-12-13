@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
+.chargeHeading .chargeDelete{display:inline-grid;place-items:center;width:29px;height:29px;flex:none;padding:0;color:#922c32;border-color:#e3c5c7;background:#fff}.chargeHeading .chargeDelete:hover{background:#fce9e7}.chargeDelete svg{width:15px;height:15px}.chargeHeading .chargeAmountTools{display:flex;align-items:center;gap:7px}
 .uploadedFiles .uploadCards{display:grid;gap:9px;max-height:min(280px,40dvh);padding:3px}.uploadedFiles .uploadCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0;padding:10px 12px;background:#fff;border:1px solid #dce8df;border-radius:14px;box-shadow:0 2px 5px #205b4b0a}.uploadedFiles .uploadName{display:flex;align-items:center;gap:9px;min-width:0;color:#1c3f36;font-weight:400;text-align:start}.uploadedFiles button.uploadName{padding:0;border:0;background:transparent}.uploadedFiles button.uploadName:hover{color:#23735f;text-decoration:none}.uploadName bdi{overflow-wrap:anywhere}.uploadDocument{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#e7f2eb;color:#287763}.uploadDocument svg{width:18px;height:18px}.uploadMeter{grid-column:1/-1;display:flex;align-items:center;gap:8px}.uploadTrack{display:block;flex:1;height:5px;border-radius:999px;background:#e8efeb;overflow:hidden}.uploadTrack i{display:block;height:100%;background:#308674;border-radius:inherit}.uploadCount{font-variant-numeric:tabular-nums;white-space:nowrap}.uploadedFiles .uploadCard .fileStatus{align-self:center}
 .entryMenu{display:grid;gap:16px;max-width:680px;margin-inline:auto}.entryMenuHeader,.entryMenuActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.entryMenuHeader{justify-content:space-between;padding-block-end:12px;border-bottom:1px solid var(--line)}.entryMenuHeader p{margin:0;font-weight:600}.entryMenuActions{justify-content:flex-start}.entryMenu button{min-height:42px}.entryMenu .uploadedFiles{margin:0}@media(max-width:430px){.entryMenuActions button{flex:1 1 100%}}
 .positionLegend .positionHidden,.positionLegend .positionHidden button{color:#6d7477}
@@ -262,13 +263,15 @@ function updateMmDebtFromRepayments(snapshot){
   });
   if(matches.length!==1) return snapshot;
   const {debt,index}=matches[0];
-  const applied=debt.mmRepayments||{};
+  const firstMonth=2026*12+10;
+  const reset=debt.mmRepaymentStart!==firstMonth;
+  const applied=reset?{}:debt.mmRepayments||{};
   const repayments=Object.fromEntries(Object.entries(snapshot.months)
-    .map(([month,sections])=>[month,sections[9]?.['החזר הלוואות לממ בנר דוד']||0]).filter(([,cents])=>cents!==0));
+    .map(([month,sections])=>[month,sections[9]?.['החזר הלוואות לממ בנר דוד']||0]).filter(([month,cents])=>Number(month)>=firstMonth && cents!==0));
   const months=[...new Set([...Object.keys(applied),...Object.keys(repayments)])].sort((a,b)=>Number(a)-Number(b));
-  let remaining=debt.cents-(debt.mmOverpayment||0);
-  const history=[...(debt.history||[])];
-  let changed=false;
+  let remaining=reset?4000000:debt.cents-(debt.mmOverpayment||0);
+  const history=(debt.history||[]).filter(entry=>!reset || !entry.reason?.startsWith('החזר הלוואות לממ'));
+  let changed=reset;
   for(const month of months){
     const delta=(repayments[month]||0)-(applied[month]||0);
     if(!delta) continue;
@@ -279,7 +282,7 @@ function updateMmDebtFromRepayments(snapshot){
     history.push({cents:previous,at:new Date(Date.UTC(Math.floor(index/12),index%12,1,12)).toISOString(),reason:'החזר הלוואות לממ · '+monthName(index)});
   }
   if(!changed) return snapshot;
-  const revised=debts.map((entry,i)=>i===index?{...entry,cents:Math.max(0,remaining),history,mmRepayments:repayments,mmOverpayment:Math.max(0,-remaining)}:entry);
+  const revised=debts.map((entry,i)=>i===index?{...entry,cents:Math.max(0,remaining),history,mmRepaymentStart:firstMonth,mmRepayments:repayments,mmOverpayment:Math.max(0,-remaining)}:entry);
   return {...snapshot,financialPosition:{...snapshot.financialPosition,debts:revised}};
 }
 const periodMonths = () => annual ? Array.from({length:rangeLength},(_,i)=>selected-rangeLength+1+i) : [selected];
@@ -1095,8 +1098,43 @@ function chargeStamp(charge) {
 }
 function chargeTitle(charge) {
   const direction=charge.bank?(charge.bank.direction==='in'?'זכות':'חובה'):'';
-  return '<div class="chargeHeading"><span>'+escapeText(charge.name)+'</span><b dir="ltr">'+money(charge.cents)+'</b></div><small>'+[chargeStamp(charge),direction].filter(Boolean).join(' · ')+'</small>';
+  const remove=charge.id && charge.name?'<button type="button" class="chargeDelete" data-delete-charge="'+escapeText(charge.id)+'" title="מחיקת חיוב" aria-label="מחיקת חיוב"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/></svg></button>':'';
+  return '<div class="chargeHeading"><span>'+escapeText(charge.name)+'</span><span class="chargeAmountTools"><b dir="ltr">'+money(charge.cents)+'</b>'+remove+'</span></div><small>'+[chargeStamp(charge),direction].filter(Boolean).join(' · ')+'</small>';
 }
+function withoutCharge(snapshot,id){
+  const charge=(snapshot.charges||[]).find(entry=>entry.id===id);
+  if(!charge) return snapshot;
+  const charges=snapshot.charges.filter(entry=>entry.id!==id);
+  const uploads=(snapshot.uploads||[]).map(file=>({...file,chargeIds:file.chargeIds.filter(chargeId=>chargeId!==id)}));
+  const months={...snapshot.months};
+  if(charge.item && Number.isInteger(charge.category)){
+    const sections=months[charge.month]||{};
+    const entries=sections[charge.category]||{};
+    if(Object.hasOwn(entries,charge.item)){
+      const remaining=entries[charge.item]-classifiedCents(charge,charge.category);
+      const revised={...entries,[charge.item]:remaining};
+      const stillLinked=charges.some(entry=>entry.month===charge.month && entry.category===charge.category && entry.item===charge.item);
+      if(remaining===0 && !stillLinked) delete revised[charge.item];
+      months[charge.month]={...sections,[charge.category]:revised};
+    }
+  }
+  return {...snapshot,months,charges,uploads};
+}
+modal.addEventListener('click',event=>{
+  const remove=event.target.closest?.('[data-delete-charge]');
+  if(!remove) return;
+  const id=remove.dataset.deleteCharge;
+  const charge=allCharges().find(entry=>entry.id===id);
+  if(!charge) return;
+  show('מחיקת חיוב','<p>למחוק את החיוב <bdi>'+escapeText(charge.name)+'</bdi> בסך <bdi>'+money(charge.cents)+'</bdi> מחודש '+monthName(charge.month)+'? גם ההערה, הקבלה והתזכורת של החיוב יוסרו.</p><div class="dialogActions"><button type="button" id="cancelChargeDeletion">ביטול</button><button type="button" class="dangerButton" id="confirmChargeDeletion">מחיקת חיוב</button></div>');
+  byId('cancelChargeDeletion').onclick=()=>modal.close();
+  const button=byId('confirmChargeDeletion');
+  button.onclick=async()=>{
+    button.disabled=true;
+    try{if(await save(withoutCharge(state,id))){modal.close();render();}}
+    finally{button.disabled=false;}
+  };
+});
 function searchWords(text){
   const finals={ך:'כ',ם:'מ',ן:'נ',ף:'פ',ץ:'צ'};
   return String(text||'').normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'')
