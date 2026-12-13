@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
+.uploadedFiles .uploadCards{display:grid;gap:9px;max-height:min(280px,40dvh);padding:3px}.uploadedFiles .uploadCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0;padding:10px 12px;background:#fff;border:1px solid #dce8df;border-radius:14px;box-shadow:0 2px 5px #205b4b0a}.uploadedFiles .uploadName{display:flex;align-items:center;gap:9px;min-width:0;color:#1c3f36;font-weight:400;text-align:start}.uploadedFiles button.uploadName{padding:0;border:0;background:transparent}.uploadedFiles button.uploadName:hover{color:#23735f;text-decoration:none}.uploadName bdi{overflow-wrap:anywhere}.uploadDocument{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#e7f2eb;color:#287763}.uploadDocument svg{width:18px;height:18px}.uploadMeter{grid-column:1/-1;display:flex;align-items:center;gap:8px}.uploadTrack{display:block;flex:1;height:5px;border-radius:999px;background:#e8efeb;overflow:hidden}.uploadTrack i{display:block;height:100%;background:#308674;border-radius:inherit}.uploadCount{font-variant-numeric:tabular-nums;white-space:nowrap}.uploadedFiles .uploadCard .fileStatus{align-self:center}
 .entryMenu{display:grid;gap:16px;max-width:680px;margin-inline:auto}.entryMenuHeader,.entryMenuActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.entryMenuHeader{justify-content:space-between;padding-block-end:12px;border-bottom:1px solid var(--line)}.entryMenuHeader p{margin:0;font-weight:600}.entryMenuActions{justify-content:flex-start}.entryMenu button{min-height:42px}.entryMenu .uploadedFiles{margin:0}@media(max-width:430px){.entryMenuActions button{flex:1 1 100%}}
 .positionLegend .positionHidden,.positionLegend .positionHidden button{color:#6d7477}
 .reportInsights{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.reportInsight{padding:14px;border-radius:14px;background:#f0f6f1}.reportInsight.up{color:#922c32;background:#fcefeb}.reportInsight.down{color:#23633a}.reportInsight strong{display:block;font-size:21px}
@@ -941,10 +942,14 @@ function uploadedFilesMarkup(month) {
     const count=upload.chargeIds.filter(id=>byId.get(id)?.item).length;
     const size=upload.chargeIds.length;
     const [label,style]=!size?['אין חיובים','']:count===size?['סיווג הושלם','statusComplete']:count?['בתהליך','statusProgress']:['טרם סווג','statusNew'];
-    if(upload.kind==='history') return '<li><span>▤ <bdi>'+escapeText(upload.filename)+'</bdi></span><span class="fileStatus statusComplete">'+upload.itemCount+' סעיפים יובאו</span></li>';
-    return '<li><button type="button" class="fileLink" data-upload-index="'+upload.index+'">▤ <bdi>'+escapeText(upload.filename)+'</bdi></button><span class="fileStatus '+style+'">'+label+' · '+count+'/'+size+'</span></li>';
+    const name=upload.filename.replace(/\.(xlsx?|csv|tsv)$/i,'')||upload.filename;
+    const documentIcon='<span class="uploadDocument" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></svg></span>';
+    const title=documentIcon+'<bdi>'+escapeText(name)+'</bdi>';
+    if(upload.kind==='history') return '<li class="uploadCard"><div class="uploadName">'+title+'</div><span class="fileStatus statusComplete">'+upload.itemCount+' סעיפים יובאו</span></li>';
+    const progress=size?'<div class="uploadMeter"><span class="uploadTrack" role="progressbar" aria-label="התקדמות סיווג" aria-valuemin="0" aria-valuemax="'+size+'" aria-valuenow="'+count+'"><i style="width:'+100*count/size+'%"></i></span><small class="uploadCount">'+count+' מתוך '+size+' סווגו</small></div>':'';
+    return '<li class="uploadCard"><button type="button" class="uploadName" data-upload-index="'+upload.index+'">'+title+'</button><span class="fileStatus '+style+'">'+label+'</span>'+progress+'</li>';
   }).join('');
-  return '<section class="uploadedFiles"><h3>קבצים שהועלו</h3>'+(list?'<ul>'+list+'</ul>':'')+(hasLegacy?'<p class="muted">יש חיובים ישנים ללא שם קובץ. העלאה חוזרת של הקובץ המקורי תשמור את שמו ותזהה חיובים תואמים שכבר נמצאים ברשימה.</p>':'')+'</section>';
+  return '<section class="uploadedFiles"><h3>קבצים שהועלו</h3>'+(list?'<ul class="uploadCards">'+list+'</ul>':'')+(hasLegacy?'<p class="muted">יש חיובים ישנים ללא שם קובץ. העלאה חוזרת של הקובץ המקורי תשמור את שמו ותזהה חיובים תואמים שכבר נמצאים ברשימה.</p>':'')+'</section>';
 }
 function pendingForFile(upload) {
   const ids=new Set(upload.chargeIds);
