@@ -950,26 +950,26 @@ function pendingForFile(upload) {
   const ids=new Set(upload.chargeIds);
   return allCharges().filter(charge=>ids.has(charge.id) && !charge.item).map(charge=>charge.id);
 }
-function choosePendingDocument(pending) {
-  const files=(state.uploads||[]).filter(file=>file.month===selected);
+function pendingMonthSummary(month){
+  const files=(state.uploads||[]).filter(file=>file.month===month);
   const options=files.map(file=>({name:file.filename,month:file.month,ids:pendingForFile(file)})).filter(file=>file.ids.length);
-  const linked=new Set(options.flatMap(file=>file.ids));
-  const legacy=pending.filter(charge=>!linked.has(charge.id));
+  const ids=new Set(options.flatMap(file=>file.ids));
+  const legacy=allCharges().filter(charge=>charge.month===month && !charge.item && !ids.has(charge.id));
+  const fileCount=options.length;
   if(legacy.length) options.push({name:'חיובים ללא שם מסמך',ids:legacy.map(charge=>charge.id)});
+  return {fileCount,chargeCount:ids.size+legacy.length,options};
+}
+function choosePendingDocument(options) {
   if(options.length===1){reviewCharge(options[0].ids);return;}
   show('בחירת מסמך לבירור','<div class="fileReviewOptions">'+options.map((file,index)=>'<button type="button" data-review-file="'+index+'"><span><bdi>'+escapeText(file.name)+'</bdi>'+(file.month===undefined?'':' · '+monthName(file.month))+'</span><small>'+file.ids.length+' לבירור</small></button>').join('')+'</div>');
   modal.querySelectorAll('[data-review-file]').forEach(button=>button.onclick=()=>reviewCharge(options[Number(button.dataset.reviewFile)].ids));
 }
 function renderChargeNotices() {
-  const pending=allCharges().filter(charge=>charge.month===selected && !charge.item);
+  const pending=pendingMonthSummary(selected);
   const displayedMonths=new Set(periodMonths());
   const reminders=allCharges().filter(charge=>charge.reminder && displayedMonths.has(charge.month+1));
-  byId('chargeNotices').innerHTML=(pending.length?'<div class="row notice"><strong>חיובים לא מסווגים לבירור ('+pending.length+')</strong><button id="reviewPending">המשך סיווג</button></div>':'')+(reminders.length?'<div class="row notice"><strong>תזכורות לחיובים ('+reminders.length+')</strong><button id="showReminders">הצגת תזכורות</button></div>':'')+(credit && allCharges().length?'<div class="chargeTools"><button id="showCharges">חיובים שהועלו</button></div>':'');
-  if(pending.length){
-    const warning=byId('reviewPending').previousElementSibling;
-    warning.textContent='עוד לא מולאו כל החשבונות · '+pending.length+' חיובים לבירור';
-    byId('reviewPending').onclick=()=>choosePendingDocument(pending);
-  }
+  byId('chargeNotices').innerHTML=(pending.chargeCount?'<div class="row notice"><strong>עוד לא מולאו כל החשבונות · '+pending.fileCount+' קבצים עם '+pending.chargeCount+' חיובים פתוחים שלא סווגו</strong><button id="reviewPending">המשך סיווג</button></div>':'')+(reminders.length?'<div class="row notice"><strong>תזכורות לחיובים ('+reminders.length+')</strong><button id="showReminders">הצגת תזכורות</button></div>':'')+(credit && allCharges().length?'<div class="chargeTools"><button id="showCharges">חיובים שהועלו</button></div>':'');
+  if(pending.chargeCount) byId('reviewPending').onclick=()=>choosePendingDocument(pending.options);
   if(reminders.length) byId('showReminders').onclick=()=>showMonthReminders(reminders);
   if(credit && allCharges().length) byId('showCharges').onclick=()=>chargeList(allCharges().filter(charge=>periodMonths().includes(charge.month)),'חיובים שהועלו');
 }
