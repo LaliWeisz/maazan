@@ -78,6 +78,7 @@ dialog.entryDialog{width:min(1120px,calc(100% - 20px));max-height:96dvh}.entryDi
 .settingsColumns{display:grid;grid-template-columns:minmax(116px,28%) minmax(0,1fr);gap:clamp(12px,3vw,32px);align-items:start}.settingsCategories{display:grid;gap:3px;border-inline-end:1px solid var(--line);padding-inline-end:8px}.settingsCategories button{display:flex;align-items:center;text-align:start;gap:5px;border:1px solid transparent;padding:4px 7px;line-height:1.25}.settingsCategories button[aria-pressed=true]{background:#e8f1e8;border-color:#cfdfd2;font-weight:700}.settingsCategories .icon{flex:none;width:26px;height:26px;margin:0}.settingsColumns h3{margin:4px 0}.settingsColumns .detail span{overflow-wrap:anywhere}.settingsColumns .detail button{flex:none;padding:6px 10px}
 dialog.settingsListDialog{width:min(1260px,calc(100% - 24px));height:calc(94dvh / var(--interface-scale));max-height:calc(94dvh / var(--interface-scale))}
 .settingsListDialog[open]{display:flex;flex-direction:column}.settingsListDialog .settingsColumns{flex:1;min-height:0;align-items:stretch}.settingsListDialog .settingsCategories{grid-auto-rows:minmax(42px,1fr);overflow-y:auto}.settingsListDialog .settingsCategories button{font-size:clamp(16px,2vw,21px);gap:10px;padding-block:5px}.settingsListDialog .settingsCategories .icon{width:34px;height:34px}.settingsListDialog #settingsItems{overflow-y:auto}.settingsListDialog #error:empty{display:none}
+.entryMenu .uploadedFiles .uploadCards{max-height:min(560px,80dvh)}
 </style>
 <div id="pageBusy" class="busyIndicator" role="status" hidden><span class="busySpinner" aria-hidden="true"></span><span class="busyLabel"></span></div>
 <section id="cloudGate" class="panel" style="max-width:540px;margin-inline:auto" hidden aria-live="polite"></section>
@@ -1663,24 +1664,7 @@ function wizard(month,i=0,draft=structuredClone(state.months[month]||{})) {
 function settings() {
   show('הגדרת רשימות הוצאות','<div class="settingsColumns"><nav class="settingsCategories" aria-label="קטגוריות">'+categories.map(([name],i)=>'<button type="button" data-settings-category="'+i+'" aria-pressed="false">'+icon(i)+'<span>'+name+'</span></button>').join('')+'</nav><section id="settingsItems" aria-labelledby="settingsCategoryTitle"></section></div>','settingsDialog settingsListDialog');
   modal.querySelectorAll('[data-settings-category]').forEach(button=>button.onclick=()=>renderSettingsItems(Number(button.dataset.settingsCategory)));
-  const hasEmbeddedLists=cloudMode && Object.keys(bundledExpenseLists).length>0;
-  modal.querySelector('.dialogHead').insertAdjacentHTML('afterend','<div class="chargeTools actions">'+(hasEmbeddedLists?'<button type="button" id="applyEmbeddedLists" class="primary">עדכון הרשימות בדרייב מהקובץ</button>':'')+'</div>');
-  if(hasEmbeddedLists) byId('applyEmbeddedLists').onclick=applyEmbeddedLists;
   renderSettingsItems(0);
-}
-function applyEmbeddedLists(){
-  show('עדכון רשימות בדרייב','<p>הרשימות שמוטמעות בקובץ האתר יחליפו את רשימות הבחירה ששמורות בדרייב. חיובים וסכומים שכבר הוזנו יישארו משויכים לסעיפים המקוריים שלהם.</p><div class="dialogActions"><button type="button" id="listsCancel">ביטול</button><button type="button" id="listsConfirm" class="primary">עדכון רשימות</button></div>');
-  byId('listsCancel').onclick=settings;
-  byId('listsConfirm').onclick=async event=>{
-    const button=event.currentTarget;
-    button.disabled=true;
-    try{
-      if(await save({...state,custom:{...state.custom,...defaultExpenseLists}})){
-        settings();
-        byId('cloudStatus').textContent='רשימות הסעיפים עודכנו בדרייב';
-      }
-    }finally{button.disabled=false;}
-  };
 }
 function renderSettingsItems(i) {
   byId('error').textContent='';
