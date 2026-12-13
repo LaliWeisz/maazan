@@ -5,6 +5,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; img-src data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'">
 <title>מאזן · הוצאות והכנסות</title>
 <style>
+.entryMenuDialog[open]{display:flex;flex-direction:column}.entryMenuDialog .entryMenu{display:flex;flex:1 0 auto;flex-direction:column;width:100%}.entryMenuDialog .entryMenuActions{margin-top:auto;padding-block-start:14px;border-top:1px solid var(--line)}.entryMenuDialog #error:empty{display:none}
+.reminderGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:10px;margin-block:10px 16px}.reminderCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 16px;border:1px solid #cbded5;border-inline-start:4px solid #398473;border-radius:16px;background:linear-gradient(125deg,#eaf5ef,#fff);color:#183d34}.reminderCard p{margin:0;line-height:1.55;overflow-wrap:anywhere}.reminderCard small{display:block;margin-top:4px;color:#48665d;overflow-wrap:anywhere}.reminderOff{display:grid;place-items:center;width:40px;height:40px;padding:0;color:#246453;border-color:#bfd8cd;background:#f8fcfa}.reminderOff svg{width:20px;height:20px}.reminderOff:hover{background:#dbeee5}
+.chargeAccessoryRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-block:12px}.chargeAccessoryRow #chargeNote{width:100%;min-height:44px;height:44px;resize:vertical}.chargeAccessory{position:relative;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#205b4b;cursor:pointer}.chargeAccessory:hover,.chargeAccessory:focus-within{border-color:var(--green)}.chargeAccessory:focus-within{outline:2px solid var(--green);outline-offset:2px}.chargeAccessory:has(input:checked),.chargeAccessory.hasReceipt{background:#deefe6;border-color:#83b49f}.chargeAccessory svg{width:22px;height:22px}.chargeForm .chargeAccessory input{position:absolute;width:1px!important;height:1px;padding:0;opacity:0;pointer-events:none}
 .chargeHeading .chargeDelete{display:inline-grid;place-items:center;width:29px;height:29px;flex:none;padding:0;color:#922c32;border-color:#e3c5c7;background:#fff}.chargeHeading .chargeDelete:hover{background:#fce9e7}.chargeDelete svg{width:15px;height:15px}.chargeHeading .chargeAmountTools{display:flex;align-items:center;gap:7px}
 .uploadedFiles .uploadCards{display:grid;gap:9px;max-height:min(280px,40dvh);padding:3px}.uploadedFiles .uploadCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0;padding:10px 12px;background:#fff;border:1px solid #dce8df;border-radius:14px;box-shadow:0 2px 5px #205b4b0a}.uploadedFiles .uploadName{display:flex;align-items:center;gap:9px;min-width:0;color:#1c3f36;font-weight:400;text-align:start}.uploadedFiles button.uploadName{padding:0;border:0;background:transparent}.uploadedFiles button.uploadName:hover{color:#23735f;text-decoration:none}.uploadName bdi{overflow-wrap:anywhere}.uploadDocument{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#e7f2eb;color:#287763}.uploadDocument svg{width:18px;height:18px}.uploadMeter{grid-column:1/-1;display:flex;align-items:center;gap:8px}.uploadTrack{display:block;flex:1;height:5px;border-radius:999px;background:#e8efeb;overflow:hidden}.uploadTrack i{display:block;height:100%;background:#308674;border-radius:inherit}.uploadCount{font-variant-numeric:tabular-nums;white-space:nowrap}.uploadedFiles .uploadCard .fileStatus{align-self:center}
 .entryMenu{display:grid;gap:16px;max-width:680px;margin-inline:auto}.entryMenuHeader,.entryMenuActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.entryMenuHeader{justify-content:space-between;padding-block-end:12px;border-bottom:1px solid var(--line)}.entryMenuHeader p{margin:0;font-weight:600}.entryMenuActions{justify-content:flex-start}.entryMenu button{min-height:42px}.entryMenu .uploadedFiles{margin:0}@media(max-width:430px){.entryMenuActions button{flex:1 1 100%}}
@@ -1033,22 +1036,22 @@ function renderChargeNotices() {
   const pending=pendingMonthSummary(selected);
   const displayedMonths=new Set(periodMonths());
   const reminders=allCharges().filter(charge=>charge.reminder && displayedMonths.has(charge.month+1));
-  byId('chargeNotices').innerHTML=(pending.chargeCount?'<div class="row notice"><strong>עוד לא מולאו כל החשבונות · '+pending.fileCount+' קבצים עם '+pending.chargeCount+' חיובים פתוחים שלא סווגו</strong><button id="reviewPending">המשך סיווג</button></div>':'')+(reminders.length?'<div class="row notice"><strong>תזכורות לחיובים ('+reminders.length+')</strong><button id="showReminders">הצגת תזכורות</button></div>':'')+(credit && allCharges().length?'<div class="chargeTools"><button id="showCharges">חיובים שהועלו</button></div>':'');
+  byId('chargeNotices').innerHTML=(pending.chargeCount?'<div class="row notice"><strong>עוד לא מולאו כל החשבונות · '+pending.fileCount+' קבצים עם '+pending.chargeCount+' חיובים פתוחים שלא סווגו</strong><button id="reviewPending">המשך סיווג</button></div>':'')+(reminders.length?'<section class="reminderGrid" aria-label="תזכורות לחיובים">'+reminderCards(reminders)+'</section>':'')+(credit && allCharges().length?'<div class="chargeTools"><button id="showCharges">חיובים שהועלו</button></div>':'');
   if(pending.chargeCount) byId('reviewPending').onclick=()=>choosePendingDocument(pending.options);
-  if(reminders.length) byId('showReminders').onclick=()=>showMonthReminders(reminders);
+  if(reminders.length) bindReminderActions(reminders);
   if(credit && allCharges().length) byId('showCharges').onclick=()=>chargeList(allCharges().filter(charge=>periodMonths().includes(charge.month)),'חיובים שהועלו');
 }
-function showMonthReminders(records){
-  show('תזכורות לחיובים',records.map((charge,index)=>'<div class="chargeCard chargeTools">'+chargeTitle(charge)+'<p class="muted">תזכורת ל'+monthName(charge.month+1)+'</p>'+(charge.note?'<p>'+escapeText(charge.note)+'</p>':'')+'<button type="button" data-dismiss-reminder="'+index+'">כיבוי והסרת התזכורת</button></div>').join('')||'<p>אין תזכורות לתקופה.</p>');
-  modal.querySelectorAll('[data-dismiss-reminder]').forEach(button=>button.onclick=async()=>{
+function reminderCards(records){
+  return records.map((charge,index)=>'<article class="reminderCard"><div><p>תזכורת לחיוב עבור <strong><bdi>'+escapeText(charge.name)+'</bdi></strong> בסך <strong><bdi>'+money(charge.cents)+'</bdi></strong> בחודש <strong>'+monthName(charge.month+1)+'</strong></p>'+(charge.note?'<small>'+escapeText(charge.note)+'</small>':'')+'</div><button type="button" class="reminderOff" data-dismiss-reminder="'+index+'" title="כיבוי התזכורת" aria-label="כיבוי התזכורת"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20a2 2 0 0 0 4 0M3 3l18 18"/></svg></button></article>').join('');
+}
+function bindReminderActions(records){
+  const buttons=byId('chargeNotices').querySelectorAll('[data-dismiss-reminder]');
+  buttons.forEach(button=>button.onclick=async()=>{
     const id=records[Number(button.dataset.dismissReminder)].id;
-    button.disabled=true;
+    buttons.forEach(control=>control.disabled=true);
     try{
-      if(await save({...state,charges:allCharges().map(charge=>charge.id===id?{...charge,reminder:false}:charge)})){
-        render();
-        showMonthReminders(records.filter(charge=>charge.id!==id));
-      }
-    }finally{button.disabled=false;}
+      if(await save({...state,charges:allCharges().map(charge=>charge.id===id?{...charge,reminder:false}:charge)})) render();
+    }finally{buttons.forEach(control=>control.disabled=false);}
   });
 }
 function reportComparison(month){
@@ -1219,6 +1222,11 @@ function chargeList(records,title) {
   show(title,records.map((charge,index)=>'<div class="chargeCard chargeTools">'+chargeTitle(charge)+'<div class="actions"><small>'+(charge.item?categories[charge.category][0]+' · '+escapeText(charge.item):'ממתין לסיווג')+'</small><button data-charge-number="'+index+'">פרטי חיוב</button></div></div>').join('')||'<p>אין חיובים להצגה.</p>');
   modal.querySelectorAll('[data-charge-number]').forEach(button=>button.onclick=()=>reviewCharge([records[Number(button.dataset.chargeNumber)].id]));
 }
+function chargeAccessories(charge){
+  const reminder='תזכורת ל'+monthName(charge.month+1);
+  const svg=path=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+  return '<div class="chargeAccessoryRow"><textarea id="chargeNote" maxlength="2000" aria-label="הערה לחיוב" placeholder="הערה לחיוב">'+escapeText(charge.note||'')+'</textarea><label class="chargeAccessory" title="'+escapeText(reminder)+'"><input id="chargeReminder" type="checkbox" aria-label="'+escapeText(reminder)+'" '+(charge.reminder?'checked':'')+'>'+svg('M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20a2 2 0 0 0 4 0')+'</label><label id="chargeReceiptControl" class="chargeAccessory'+(charge.receipt?' hasReceipt':'')+'" title="צירוף קבלה"><input id="chargeReceipt" type="file" aria-label="צירוף קבלה" accept="application/pdf,image/png,image/jpeg,image/webp">'+svg('M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6')+'</label></div>';
+}
 function reviewCharge(ids,index=0,manual=null) {
   const charge=manual||allCharges().find(record=>record.id===ids[index]);
   let category=charge.category;
@@ -1226,7 +1234,7 @@ function reviewCharge(ids,index=0,manual=null) {
   const draftItems=new Map();
   const day=chargeDay(charge);
   const sameDay=day?allCharges().filter(record=>record.id!==charge.id && chargeDay(record)?.getTime()===day.getTime()):[];
-  show('פרטי חיוב','<p class="muted">'+monthName(charge.month)+(manual?'':' · חיוב '+(index+1)+' מתוך '+ids.length)+'</p><div class="chargeCard">'+chargeTitle(charge)+'</div><details class="chargeTools"><summary>חיובים נוספים באותו יום ('+sameDay.length+')</summary>'+sameDay.map(record=>'<div class="detail"><div>'+chargeTitle(record)+'</div></div>').join('')+'</details><div class="categoryChoices" aria-label="בחירת קטגוריה">'+categories.map(([name],i)=>i===0 && !manual && charge.bank?.direction!=='in'?'':'<button type="button" data-choice="'+i+'" aria-pressed="false">'+icon(i)+'<span>'+name+'</span></button>').join('')+'</div><div id="chargeItems"></div><form id="chargeForm" class="chargeForm"><label class="field">הערה<textarea id="chargeNote" maxlength="2000">'+escapeText(charge.note||'')+'</textarea></label><label class="field">תזכורת ב'+monthName(charge.month+1)+'<input id="chargeReminder" type="checkbox" '+(charge.reminder?'checked':'')+'></label><label class="field">צירוף קבלה<input id="chargeReceipt" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"></label>'+(charge.receipt?'<p><button type="button" id="reviewReceipt">פתיחת הקבלה השמורה</button></p>':'')+'<div class="dialogActions"><button type="button" id="leavePending">'+(charge.item?'עדכון פרטים':'שמירה לבירור')+'</button><button class="primary" id="saveClassification" disabled>שמירת סיווג'+(index+1<ids.length?' ומעבר לבא':'')+'</button></div></form>','settingsDialog');
+  show('פרטי חיוב','<p class="muted">'+monthName(charge.month)+(manual?'':' · חיוב '+(index+1)+' מתוך '+ids.length)+'</p><div class="chargeCard">'+chargeTitle(charge)+'</div><details class="chargeTools"><summary>חיובים נוספים באותו יום ('+sameDay.length+')</summary>'+sameDay.map(record=>'<div class="detail"><div>'+chargeTitle(record)+'</div></div>').join('')+'</details><div class="categoryChoices" aria-label="בחירת קטגוריה">'+categories.map(([name],i)=>i===0 && !manual && charge.bank?.direction!=='in'?'':'<button type="button" data-choice="'+i+'" aria-pressed="false">'+icon(i)+'<span>'+name+'</span></button>').join('')+'</div><div id="chargeItems"></div><form id="chargeForm" class="chargeForm">'+chargeAccessories(charge)+(charge.receipt?'<p><button type="button" id="reviewReceipt">פתיחת הקבלה השמורה</button></p>':'')+'<div class="dialogActions"><button type="button" id="leavePending">'+(charge.item?'עדכון פרטים':'שמירה לבירור')+'</button><button class="primary" id="saveClassification" disabled>שמירת סיווג'+(index+1<ids.length?' ומעבר לבא':'')+'</button></div></form>','settingsDialog');
   const choices=modal.querySelectorAll('[data-choice]');
   modal.classList.add('chargeDetailDialog');
   if(manual){
@@ -1235,17 +1243,25 @@ function reviewCharge(ids,index=0,manual=null) {
     byId('dialogTitle').textContent='הוספת חיוב ידנית';
     const fields='<label class="field">שם החיוב<input id="manualName" required maxlength="120"></label><label class="field">סכום בשקלים<input id="manualAmount" type="number" step="0.01" min="-999999999" max="999999999" required></label><label class="field">תאריך העסקה<input id="manualDate" type="date"></label>';
     byId('chargeForm').insertAdjacentHTML('afterbegin',fields);
-    byId('chargeReceipt').closest('label').outerHTML='<div class="chargeTools"><div>צירוף קבלה</div>'+filePickerMarkup('application/pdf,image/png,image/jpeg,image/webp','chargeReceipt',false)+'</div>';
-    bindFilePicker('chargeReceipt');
     byId('leavePending').hidden=true;
     byId('saveClassification').textContent='שמירת חיוב';
   }
+  const receiptInput=byId('chargeReceipt');
+  receiptInput.onchange=()=>{
+    const file=receiptInput.files[0];
+    const control=byId('chargeReceiptControl');
+    control.classList.toggle('hasReceipt',Boolean(file||charge.receipt));
+    control.title=file?'קבלה שנבחרה: '+file.name:'צירוף קבלה';
+    receiptInput.setAttribute('aria-label',control.title);
+  };
   if(charge.receipt) byId('reviewReceipt').onclick=()=>openReceipt(charge.receipt);
   const saveButton=byId('saveClassification');
   let savingCharge=false;
   if(manual){
     byId('manualName').addEventListener('input',updateSaveButton);
-    byId('manualAmount').addEventListener('input',updateSaveButton);
+    const manualAmount=byId('manualAmount');
+    manualAmount.addEventListener('input',updateSaveButton);
+    manualAmount.addEventListener('wheel',()=>{if(document.activeElement===manualAmount) manualAmount.blur();},{passive:true});
   }
   function updateSaveButton(){
     const amount=manual?byId('manualAmount'):null;
@@ -1654,7 +1670,7 @@ function uploadHistory(month,i,tithesOnly=false){
   });
 }
 function entryMenu(month,i=0) {
-  show('הזנת נתונים','<div class="entryMenu"><div class="entryMenuHeader"><p class="muted">'+monthName(month)+'</p><button type="button" id="importCharges" class="primary">העלאת פירוט אשראי</button></div>'+uploadedFilesMarkup(month)+'<div class="entryMenuActions"><button type="button" id="addManualCharge" class="primary">הוספת חיוב ידנית</button><button type="button" id="editExistingAmounts">עריכת סכומים קיימים</button></div></div>','settingsDialog entryDialog');
+  show('הזנת נתונים','<div class="entryMenu"><div class="entryMenuHeader"><p class="muted">'+monthName(month)+'</p><button type="button" id="importCharges" class="primary">העלאת פירוט אשראי</button></div>'+uploadedFilesMarkup(month)+'<div class="entryMenuActions"><button type="button" id="addManualCharge" class="primary">הוספת חיוב ידנית</button><button type="button" id="editExistingAmounts">עריכת סכומים קיימים</button></div></div>','settingsDialog entryDialog entryMenuDialog');
   byId('importCharges').onclick=()=>uploadCharges(month,i,structuredClone(state.months[month]||{}));
   byId('addManualCharge').onclick=()=>reviewCharge([],0,{id:'manual-'+crypto.randomUUID(),month,name:'',cents:0});
   byId('editExistingAmounts').onclick=()=>wizard(month,i);
